@@ -1,0 +1,79 @@
+{
+  "release_date": "2026-12-27",
+  "original_commit": "3833b20",
+  "verified_candidate_commit": "5c548d9",
+  "scope": "Independent clean local clone with original hash-verified raw snapshot, no original processed files supplied",
+  "research_environment": {
+    "python": "3.10.0",
+    "dependencies": "requirements-lock.txt",
+    "pip_check": "passed",
+    "code_only_tests": {
+      "passed": 9,
+      "skipped_without_data": 2
+    },
+    "full_tests": {
+      "passed": 11,
+      "failed": 0
+    },
+    "reran": [
+      "src.data.prepare",
+      "src.features.analysis",
+      "src.geospatial.roads",
+      "src.models.forecast --strict",
+      "src.data.audit",
+      "both notebook code cell sequences"
+    ],
+    "matched_tables": {
+      "station_hourly.parquet": 278419,
+      "city_hourly.parquet": 104624,
+      "city_daily.parquet": 4365,
+      "reference.parquet": 58500,
+      "rainfall.parquet": 3288,
+      "patterns.parquet": 4359,
+      "backtest_predictions.parquet": 9936,
+      "forecasts.parquet": 93
+    },
+    "max_absolute_metric_differences": {
+      "mae": 5.329070518200751e-15,
+      "rmse": 1.4210854715202004e-14,
+      "r2": 1.97758476261356e-16
+    },
+    "selected_models_match": true,
+    "source_files_verified": 126
+  },
+  "supported_dashboard_environment": {
+    "python": "3.13.7",
+    "dependencies": "app/requirements.txt (installed without training packages)",
+    "pip_check": "passed",
+    "all_eight_pages": "passed",
+    "malda_daily_forecast": "Prophet",
+    "http_status": 200,
+    "desktop_mobile_browser": "passed",
+    "real_screenshots": 3
+  },
+  "deployment": {
+    "compose_config": "passed",
+    "docker_engine": "not running on verification computer",
+    "container_image_build": "not run",
+    "public_deployment": "not performed; full data distribution terms and hosted data required"
+  },
+  "git_publication": "code and attributed aggregate evidence prepared; no raw/processed data committed",
+  "note": "Exact reproduction used original cached source bytes. A new live download may change data.",
+  "supported_research_environment": {
+    "python": "3.13.7",
+    "dependencies": "pinned requirements.txt",
+    "pip_check": "passed",
+    "targeted_unit_tests": 9,
+    "note": "Full benchmark was independently reproduced in the historical 3.10 lock; 3.13 verified dependency installation and data/leakage unit tests, not a second full model benchmark"
+  },
+  "publication_scan": {
+    "prior_commits_scanned": 2,
+    "unique_index_and_history_blobs_scanned": 77,
+    "common_secret_pattern_flags": 0,
+    "private_home_path_flags": 0,
+    "prohibited_tracked_paths": 0,
+    "credential_query_flags_in_source_manifest": 0,
+    "broken_relative_markdown_links": 0,
+    "note": "Heuristic scan, not mathematical proof of absence. Raw and processed data ignored."
+  }
+}

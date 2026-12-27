@@ -1,1 +1,2 @@
-Verified local run: 2026-12-27. These are aggregate quality reports, evaluation metrics and source provenance, not raw production data. Run the documented pipeline to reproduce analytical tables and app inputs.
+# Verified research run
+This directory contains committed aggregate quality and model metrics, source metadata, independently recalculated integrity checks and release verification. It does not contain the raw monitoring or prepared observation tables. The local original data stays in ignored data/raw and data/processed; use the reproducible source collector and pipeline or the verified original archive. See docs/RELEASE_REPORT.md for the publication gate.

@@ -65,9 +65,27 @@ def verify_results(root=ROOT,out=OUT):
     expected={(c,g) for c in station.city.unique() for g in ("hourly","daily")}
     check(runs==expected,"Incomplete city/horizon runs")
     return {"source_files_sha256_verified":n_files,"raw_wbpcb_rows":int(quality.raw_rows.sum()),"clean_station_hourly":len(station),"duplicate_rows_removed":int(quality.duplicates.sum()),"reference_measurement_rows":len(ref),"city_hourly_rows":len(hourly),"city_daily_rows":len(daily),"observed_backtest_pairs_verified":len(back),"metric_rows_recomputed":len(metrics),"max_absolute_metric_difference":diff,"chronological_city_horizon_runs":len(meta),"forecast_steps":len(future),"status":"passed"}
+def compare_reference(root=ROOT,out=OUT):
+    """Compare this run to the committed benchmark only when source hashes match."""
+    reference=root/"reports"/"verified-run"
+    def digests(path):
+        return {x["path"]:x["sha256"] for x in json.loads(path.read_text(encoding="utf-8"))}
+    check(digests(out/"source_manifest.json")==digests(reference/"source_manifest.json"),"Source snapshot differs from original benchmark; do not compare as exact reproduction")
+    count_keys=["station_observations","reference_measurements","hourly_city_aggregates","daily_city_aggregates","valid_aqi"]
+    a=json.loads((out/"summary.json").read_text(encoding="utf-8"));b=json.loads((reference/"summary.json").read_text(encoding="utf-8"))
+    check(all(a[k]==b[k] for k in count_keys),"Benchmark count differs")
+    keys=["city","granularity","split","model"]
+    a=pd.read_csv(out/"model_metrics.csv").sort_values(keys).reset_index(drop=True)
+    b=pd.read_csv(reference/"model_metrics.csv").sort_values(keys).reset_index(drop=True)
+    check(a[keys].equals(b[keys]) and a.selected_on_validation.equals(b.selected_on_validation) and a.n_comparisons.equals(b.n_comparisons),"Benchmark model coverage or validation selection differs")
+    diffs={k:float((a[k]-b[k]).abs().max()) for k in ("mae","rmse","r2")}
+    for k in diffs:
+        check(np.allclose(a[k],b[k],rtol=1e-4,atol=1e-4),f"Benchmark metric differs: {k}")
+    return {"reference_snapshot_hashes_match":True,"reference_metric_rows":len(a),"max_absolute_reference_metric_difference":diffs,"selection_matches":True}
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument("--write-report",type=Path);args=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument("--write-report",type=Path);ap.add_argument("--compare-reference",action="store_true");args=ap.parse_args()
     result=verify_results()
+    if args.compare_reference:result["benchmark_comparison"]=compare_reference()
     if args.write_report:
         args.write_report.parent.mkdir(parents=True,exist_ok=True);args.write_report.write_text(json.dumps(result,indent=2),encoding="utf-8")
     print(json.dumps(result,indent=2))

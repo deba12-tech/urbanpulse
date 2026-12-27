@@ -172,7 +172,7 @@ UrbanPulse-AI/
 
 ## Run locally
 
-The original verified experiment used Python 3.10.0 with the pinned historical Windows lock. Use the same versions for a strict historical reproduction. Python 3.13 is the supported dashboard deployment target; do not use the old interpreter for public serving.
+The original verified experiment used Python 3.10.0 with the pinned historical Windows lock. Use the same versions for a strict historical reproduction. Python 3.13 is the supported deployment target and the pinned research dependencies and targeted unit tests also passed on Python 3.13.7; do not use the old interpreter for public serving. An exact historical model reproduction was performed in the 3.10 lock.
 
 ### Reproduce the research pipeline (Windows PowerShell)
 
@@ -193,7 +193,7 @@ py -3.10 -m venv .venv
 .\.venv\Scripts\python.exe -m src.visualization.release_figures
 ```
 
-On other operating systems use `python -m venv .venv` and `.venv/bin/python`; install pinned top-level `requirements.txt` rather than the historical Windows-specific lock if platform differences require it. See [reproducibility notes](docs/REPRODUCIBILITY.md). The Git repository intentionally does not include raw/processed data. A code-only checkout displays a setup screen and dataset-dependent tests skip rather than substitute simulated values. Source availability may change; respect provider rate limits.
+For a new supported research setup use Python 3.13 and install the pinned top-level requirements.txt; historical scores were independently regenerated with the exact 3.10 lock. On other operating systems use `python -m venv .venv` and `.venv/bin/python`; install pinned top-level `requirements.txt` rather than the historical Windows-specific lock if platform differences require it. See [reproducibility notes](docs/REPRODUCIBILITY.md). The Git repository intentionally does not include raw/processed data. A code-only checkout displays a setup screen and dataset-dependent tests skip rather than substitute simulated values. Source availability may change; respect provider rate limits.
 
 ### Serve the dashboard (Python 3.13)
 
