@@ -1,5 +1,5 @@
 # UrbanPulse AI — Publication-readiness report
-**Release review: 27 December 2026** · Original implementation commit **3833b20** · Independently reproduced release-candidate commit **5c548d9**.
+**Release review: 27 December 2026** · Original implementation commit **3833b20** · Independently reproduced release-candidate commit **5c548d9**; final code commit **6857971** was independently validated with the regenerated snapshot, frozen-reference audit and the full supported-runtime test suite.
 
 ## Decision
 **GitHub:** Ready for a code-only research portfolio publication with attributed aggregate findings, charts, source references and screenshots. Raw and full processed datasets, local environments and credentials are excluded. No remote has been created or pushed.
@@ -29,7 +29,7 @@
 | Original comparison | All six validation-selected models identical; max absolute metric differences: MAE 5.33e−15, RMSE 1.42e−14, R² 1.98e−16 |
 | Notebooks | Both notebook code-cell sequences executed with real data in the clean research environment |
 | Supported serving | Python 3.13.7, only app runtime dependencies installed, dependency check passed; all eight pages and Malda 7-day selection passed; actual desktop/mobile browser HTTP 200 with no app exception |
-| Supported research pins | Python 3.13.7 full pinned root dependencies installed, dependency check passed; 9 targeted data/forecast/integrity unit tests passed. Full benchmark reproduced using the historical 3.10 lock. |
+| Supported research pins | Python 3.13.7 full pinned root dependencies installed, dependency check passed; 9 targeted tests and the final full 11-test suite passed using regenerated data. Full benchmark reproduced using the historical 3.10 lock. |
 | Deployment configuration | Docker Compose config parsed; image/runtime container build not run because Docker engine was stopped |
 | Publication security | Staged tracked files and all prior Git commits scanned for common token/key patterns, private home paths, credential-bearing source URLs and sensitive file paths: zero flags. Relative Markdown links checked. Heuristic audit, not a guarantee. |
 | Public deployment / GitHub CI | Not performed; workflow prepared and code tests run locally |

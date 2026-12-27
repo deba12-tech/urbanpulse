@@ -64,7 +64,11 @@
     "dependencies": "pinned requirements.txt",
     "pip_check": "passed",
     "targeted_unit_tests": 9,
-    "note": "Full benchmark was independently reproduced in the historical 3.10 lock; 3.13 verified dependency installation and data/leakage unit tests, not a second full model benchmark"
+    "note": "Full benchmark was independently reproduced in the historical 3.10 lock; 3.13 verified dependency installation and data/leakage unit tests, not a second full model benchmark",
+    "full_prepared_data_tests": {
+      "passed": 11,
+      "failed": 0
+    }
   },
   "publication_scan": {
     "prior_commits_scanned": 2,
@@ -75,5 +79,7 @@
     "credential_query_flags_in_source_manifest": 0,
     "broken_relative_markdown_links": 0,
     "note": "Heuristic scan, not mathematical proof of absence. Raw and processed data ignored."
-  }
+  },
+  "final_code_commit_verified": "6857971",
+  "final_frozen_reference_check": "passed in independently regenerated clone"
 }
