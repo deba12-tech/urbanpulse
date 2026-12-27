@@ -126,7 +126,7 @@ The Environmental Field Atlas interface gives maps and analytical evidence prior
 | City Comparison | Same-date comparisons, seasonality and coverage |
 | Data Sources & Methodology | Provenance, quality report, documentation, downloadable manifest |
 
-Full local preview: start the app and open http://127.0.0.1:8502. The screenshots below were captured from the actual full-data application. The public research-results edition is linked in Deployment.
+Full local preview: start the app and open http://127.0.0.1:8502. The screenshots below were captured from the actual full-data application. The same full-data research dashboard is available on the hosted link in Deployment.
 
 ![Actual forecast laboratory with Siliguri holdout metrics and empirical residual band](docs/assets/dashboard_prediction.png)
 
@@ -209,11 +209,11 @@ Optional: set `URBANPULSE_DATA_DIR` to the absolute location of an authorized pr
 
 ## Deployment
 
-**Public research-results edition:** [Open UrbanPulse on Streamlit](https://urbanpulse-nmjxwfgkav4dvdjtf4nyke.streamlit.app/). The hosted app presents the verified aggregate reports across eight workspaces, with live city, indicator and model comparison controls. The full local dashboard retains all observation-level interactions and uses the authorized prepared snapshot. The public edition does not include or simulate record-level data.
+**Live research dashboard:** [Open UrbanPulse on Streamlit](https://urbanpulse-nmjxwfgkav4dvdjtf4nyke.streamlit.app/). The hosted app uses the same verified prepared snapshot and eight interactive workspaces as the full local dashboard: city and historical date filters, station and road maps, observation charts, forecast paths, independent model comparisons and anomaly analysis. The processed archive is stored separately in private, read-only hosting storage rather than the public Git repository; aggregate reports remain an explicitly labelled fallback if snapshot access is unavailable. No mock data or operational monitoring claims.
 
 Streamlit is the natural fit: no separate backend is required. The app reads prepared results; no expensive training occurs at startup. A Python 3.13 Dockerfile, Compose configuration, lean runtime pins, and optional read-only snapshot mount are prepared. For a local/private container demo, run `docker compose up --build` from a repository containing authorized prepared data. Visit http://127.0.0.1:8503.
 
-For Streamlit Community Cloud, configure **main / app/main.py / Python 3.13**. The public results view runs from the repository alone; full data access requires authorized storage. The code repository alone intentionally will not carry raw or full processed data. See [deployment instructions and data-publication gate](docs/DEPLOYMENT.md) and [release report](docs/RELEASE_REPORT.md). The public edition is an archived research presentation, not a production monitoring service.
+For Streamlit Community Cloud, configure **main / app/main.py / Python 3.13**. The public aggregate fallback runs from the repository alone; the full hosted app uses privately configured snapshot access. The code repository alone intentionally will not carry raw or full processed data. See [deployment instructions and data-publication gate](docs/DEPLOYMENT.md) and [release report](docs/RELEASE_REPORT.md). The live dashboard is an archived research presentation, not a production monitoring service.
 
 ## Limitations
 
