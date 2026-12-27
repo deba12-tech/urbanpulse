@@ -1,0 +1,16 @@
+pandas
+numpy
+scipy
+matplotlib
+seaborn
+plotly
+scikit-learn
+xgboost
+statsmodels
+prophet
+geopandas
+shapely
+streamlit
+requests
+pyarrow
+pytest==8.3.5

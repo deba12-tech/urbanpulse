@@ -1,0 +1,4 @@
+city,mapped_road_km,study_area_km2,density_km_per_km2,way_count,source
+Kolkata,1329.8010548051852,92.2184987562858,14.420111720963613,9014,OpenStreetMap contributors (ODbL)
+Malda,541.9106673160071,90.52793077301914,5.986115695881096,2269,OpenStreetMap contributors (ODbL)
+Siliguri,1101.3250714418743,89.26371492261741,12.337880765959735,5509,OpenStreetMap contributors (ODbL)

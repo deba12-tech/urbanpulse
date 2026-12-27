@@ -1,0 +1,1 @@
+Verified local run: 2026-12-27. These are aggregate quality reports, evaluation metrics and source provenance, not raw production data. Run the documented pipeline to reproduce analytical tables and app inputs.

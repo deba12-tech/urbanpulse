@@ -1,0 +1,17 @@
+{
+  "station_observations": 278419,
+  "hourly_city_aggregates": 104624,
+  "daily_city_aggregates": 4365,
+  "stations": 9,
+  "first_date": "2023-01-01 00:00:00",
+  "last_date": "2026-12-25 23:00:00",
+  "reference_measurements": 58500,
+  "rainfall_rows": 3288,
+  "city_counts": {
+    "Kolkata": 97909,
+    "Malda": 83841,
+    "Siliguri": 96669
+  },
+  "valid_aqi": 278406,
+  "source_files": 126
+}

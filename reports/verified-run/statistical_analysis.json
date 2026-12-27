@@ -1,0 +1,50 @@
+{
+  "Kolkata": {
+    "days": 1454,
+    "training_days": 1090,
+    "kmeans_silhouette": 0.3556045318168725,
+    "dbscan_clusters": 1,
+    "dbscan_noise_days": 34,
+    "anomaly_days": 35,
+    "season_kruskal_p": 9.616227471349788e-168,
+    "spearman": {
+      "pm25": 0.9715818870536503,
+      "pm10": 0.9863754913619402,
+      "temperature": -0.5152700248715476,
+      "humidity": -0.6007311200956771,
+      "rainfall_mm": -0.534280792399055
+    }
+  },
+  "Malda": {
+    "days": 1452,
+    "training_days": 1089,
+    "kmeans_silhouette": 0.3807792216593376,
+    "dbscan_clusters": 1,
+    "dbscan_noise_days": 15,
+    "anomaly_days": 37,
+    "season_kruskal_p": 2.5806352548970574e-130,
+    "spearman": {
+      "pm25": 0.9741967464364238,
+      "pm10": 0.9830070676763062,
+      "temperature": -0.45205105942283663,
+      "humidity": -0.32162664434398885,
+      "rainfall_mm": -0.5941796326009666
+    }
+  },
+  "Siliguri": {
+    "days": 1453,
+    "training_days": 1089,
+    "kmeans_silhouette": 0.39669976583011346,
+    "dbscan_clusters": 1,
+    "dbscan_noise_days": 28,
+    "anomaly_days": 34,
+    "season_kruskal_p": 6.019522145673416e-161,
+    "spearman": {
+      "pm25": 0.9807236479882405,
+      "pm10": 0.9857007886905736,
+      "temperature": -0.5103677742427588,
+      "humidity": -0.536577217040444,
+      "rainfall_mm": -0.7049935341773439
+    }
+  }
+}
