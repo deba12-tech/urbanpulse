@@ -1,224 +1,396 @@
+"""UrbanPulse AI research dashboard — presentation only; pipeline remains unchanged."""
 from pathlib import Path
-import json,sys,os
-ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
-import numpy as np,pandas as pd,plotly.express as px,plotly.graph_objects as go,streamlit as st
-from src.data.collect import CENTERS
+import json,os,sys
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT))
+import numpy as np
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+import streamlit as st
 from src.data.prepare import OUT as DEFAULT_OUT
+from app.design import (
+    init_style,brand,sidebar_label,sidebar_scope,heading,evidence,section,note,empty,metrics,
+    fmt,chart,line,box,bars,data_table,map_view,station_focus,station_inventory,footer,
+    COLORS,PALETTE,LABELS,FOREST,TERRACOTTA,SLATE,OCHRE,INK,MUTED,GRID,PAPER
+)
 OUT=Path(os.environ.get("URBANPULSE_DATA_DIR",str(DEFAULT_OUT))).expanduser().resolve()
-st.set_page_config(page_title="UrbanPulse AI | Environmental Intelligence",page_icon="◉",layout="wide")
-COLORS={"Siliguri":"#168d80","Malda":"#d97843","Kolkata":"#496bd1"}
-st.markdown("""<style>
-[data-testid="stAppViewContainer"],[data-testid="stHeader"]{background:#f2f6f5}
-[data-testid="stSidebar"]{background:#112e35}
-[data-testid="stSidebar"] *{color:#f0f7f6!important}
-[data-testid="stSidebar"] [data-testid="stSelectbox"] input,[data-testid="stSidebar"] [data-testid="stDateInput"] input,[data-testid="stSidebar"] [data-testid="stDateInput"] span,[data-testid="stSidebar"] [data-testid="stSelectbox"] svg,[data-testid="stSidebar"] [data-testid="stDateInput"] svg{color:#162d35!important;-webkit-text-fill-color:#162d35!important;fill:#162d35!important} [data-testid="stSidebar"] [data-testid="stDateInput"] label *,[data-testid="stSidebar"] [data-testid="stDateInput"] [data-testid="stWidgetLabel"] *{color:#f0f7f6!important;-webkit-text-fill-color:#f0f7f6!important} [data-testid="stAppDeployButton"]{display:none}
-[data-testid="stSidebar"] [role="radiogroup"] label{padding:.35rem .25rem;border-bottom:1px solid #25464b}
-.block-container {padding-top:4.1rem;padding-bottom:3rem;max-width:1450px}
-h1,h2,h3{letter-spacing:-.04em;color:#162d35}
-[data-testid="stMetric"]{background:white;border:1px solid #dce8e5;border-radius:14px;padding:16px;min-height:110px;box-shadow:0 3px 10px #153c3c08}
-[data-testid="stMetricLabel"]{color:#61747a!important}
-[data-testid="stMetricValue"]{color:#163641!important;font-weight:700}
-[data-testid="stPlotlyChart"]{background:white;border:1px solid #dce8e5;border-radius:14px;padding:3px}
-.kicker{font-size:12px;letter-spacing:.18em;font-weight:800;text-transform:uppercase;color:#168d80;margin:0 0 8px}
-.title{font-size:clamp(30px,4.4vw,54px);font-weight:780;letter-spacing:-.055em;line-height:1.06;margin:0;color:#163641}
-.sub{font-size:15px;color:#61747a;margin:10px 0 18px;line-height:1.55}
-.brand{font-size:28px;font-weight:800;letter-spacing:-.045em;color:#e6f4ee!important;margin:0}
-.mark{color:#6bd5b2!important;font-size:10px;letter-spacing:.19em;text-transform:uppercase;line-height:1.7}
-.banner{background:#143b41;padding:18px 23px;border-radius:12px;color:#e7f7f4;font-size:14px;margin:10px 0 20px;line-height:1.5}
-.banner strong{color:#91e7c4}
-</style>""",unsafe_allow_html=True)
-@st.cache_data
-def read(name,mtime):
+st.set_page_config(page_title="UrbanPulse AI | Environmental Field Atlas",page_icon=str(ROOT/"app/assets/urbanpulse.svg"),layout="wide")
+init_style()
+
+@st.cache_data(show_spinner=False)
+def read(path,mtime):
+    p=Path(path)
+    return pd.read_parquet(p) if p.suffix==".parquet" else pd.read_csv(p)
+
+def get(name):
     p=OUT/name
     if not p.exists():return pd.DataFrame()
-    return pd.read_parquet(p) if name.endswith(".parquet") else pd.read_csv(p)
-def get(name):
-    p=OUT/name;return read(name,p.stat().st_mtime if p.exists() else 0)
+    try:return read(str(p),p.stat().st_mtime)
+    except (OSError,ValueError,ImportError):
+        note("Data file unreadable",f"{name} could not be read. Check the prepared snapshot.","error")
+        return pd.DataFrame()
+
 def jget(name):
-    p=OUT/name;return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
-def heading(k,h,s):st.markdown(f'<div class="kicker">{k}</div><div class="title">{h}</div><div class="sub">{s}</div>',unsafe_allow_html=True)
-def fmt(v,d=0):return "—" if pd.isna(v) else f"{v:,.{d}f}"
-def chart(fig,height=385):
-    fig.update_layout(template="plotly_white",colorway=["#168d80","#d97843","#496bd1","#708d91","#a482bd"],paper_bgcolor="white",plot_bgcolor="white",font=dict(color="#162d35",family="Inter, Arial",size=12),height=height,margin=dict(l=18,r=20,t=40,b=15),legend=dict(orientation="h",y=1.02,x=0))
-    fig.update_xaxes(showgrid=False);fig.update_yaxes(gridcolor="#e9efef",zeroline=False)
-    st.plotly_chart(fig,width="stretch",theme=None,config={"displaylogo":False})
-def line(d,x,y,lab=None):
-    if d.empty or y not in d or not d[y].notna().any():st.info("No verified values in this selection.");return
-    f=px.line(d.sort_values(x),x=x,y=y,color="city" if "city" in d else None,color_discrete_map=COLORS,labels={y:lab or y})
-    f.update_traces(connectgaps=False,line=dict(width=2));chart(f)
-def box(d,y):
-    if not d.empty and d[y].notna().any():chart(px.box(d,x="season",y=y,color="city",color_discrete_map=COLORS,category_orders={"season":["Winter","Pre-monsoon","Monsoon","Post-monsoon"]}),330)
-    else:st.info("No verified values in this selection.")
-def mapview(s,city,roads=False,all_roads=False):
-    lat,lon=CENTERS[city];f=go.Figure()
-    if roads:
-        path=OUT/"roads"/f"{city}.geojson"
-        if path.exists():
-            obj=json.loads(path.read_text(encoding="utf-8"));xs=[];ys=[]
-            for fe in obj["features"]:
-                if not all_roads and fe["properties"].get("highway") not in {"motorway","trunk","primary","secondary","tertiary"}:continue
-                g=fe.get("geometry") or {};coords=g.get("coordinates",[]);paths=[coords] if g.get("type")=="LineString" else coords if g.get("type")=="MultiLineString" else []
-                for p in paths:
-                    for pt in p:
-                        if len(pt)>=2:xs.append(pt[0]);ys.append(pt[1])
-                    xs.append(None);ys.append(None)
-            f.add_trace(go.Scattermap(lat=ys,lon=xs,mode="lines",line=dict(width=1.5,color="#607f8c"),name="Mapped roads",hoverinfo="skip"))
-    if not s.empty:
-        valid=s[s.aqi.notna()]
-        if not valid.empty:
-            text=valid.station.astype(str)+"<br>Median AQI: "+valid.aqi.map(lambda x:fmt(x,1))+"<br>Valid hours: "+valid.valid_aqi.astype(str)
-            f.add_trace(go.Scattermap(lat=valid.latitude,lon=valid.longitude,mode="markers",marker=dict(size=18,color=valid.aqi,colorscale="RdYlGn_r",cmin=0,cmax=500,showscale=True,colorbar=dict(title="Median AQI",len=.8,y=.48)),text=text,hovertemplate="%{text}<extra></extra>",name="Station observations"))
-        missing=s[s.aqi.isna()]
-        if not missing.empty:
-            f.add_trace(go.Scattermap(lat=missing.latitude,lon=missing.longitude,mode="markers",marker=dict(size=15,color="#9caaa9"),text=missing.station.astype(str)+"<br>No valid AQI in selected dates",hovertemplate="%{text}<extra></extra>",name="No observed AQI"))
-    f.update_layout(map=dict(style="carto-positron",center=dict(lat=lat,lon=lon),zoom=11),height=475,margin=dict(l=0,r=65,t=30,b=0),legend=dict(orientation="h",x=.01,y=1.02,yanchor="bottom"))
-    st.plotly_chart(f,width="stretch",theme=None,config={"displaylogo":False})
-    st.caption("© OpenStreetMap contributors / CARTO. Points represent station observations, not a continuous pollution surface.")
-daily=get("city_daily.parquet");hourly=get("city_hourly.parquet");station=get("station_hourly.parquet");summary=jget("summary.json")
-if daily.empty:
-    heading("Urban intelligence / setup","UrbanPulse AI","Run the data collection and preparation pipeline first. No placeholder data is shown.")
-    st.code("python -m src.data.collect\npython -m src.data.prepare\nstreamlit run app/main.py");st.stop()
-for d,c in [(daily,"date"),(hourly,"timestamp"),(station,"timestamp")]:d[c]=pd.to_datetime(d[c])
+    p=OUT/name
+    try:return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except (OSError,ValueError):return {}
+
+def station_columns():
+    return {
+        "station":st.column_config.TextColumn("Monitoring station",width="large"),
+        "latitude":st.column_config.NumberColumn("Latitude",format="%.4f"),
+        "longitude":st.column_config.NumberColumn("Longitude",format="%.4f"),
+        "aqi":st.column_config.NumberColumn("Median study AQI",format="%.1f"),
+        "pm25":st.column_config.NumberColumn("Mean PM2.5 (µg/m³)",format="%.2f"),
+        "valid_aqi":st.column_config.NumberColumn("Valid AQI hours",format="%d")
+    }
+
+with st.spinner("Reading the verified research snapshot…",show_time=False):
+    daily=get("city_daily.parquet")
+    hourly=get("city_hourly.parquet")
+    station=get("station_hourly.parquet")
+    summary=jget("summary.json")
+if daily.empty or hourly.empty or station.empty:
+    heading("SETUP","UrbanPulse AI","Run the data collection and preparation pipeline first. No placeholder data is shown.")
+    note("Verified snapshot required","The dashboard reads existing city_daily, city_hourly and station_hourly datasets. Restore or prepare the authorized data snapshot before exploring.","caution")
+    st.code("python -m src.data.collect\npython -m src.data.prepare\nstreamlit run app/main.py")
+    st.stop()
+for frame,col in [(daily,"date"),(hourly,"timestamp"),(station,"timestamp")]:
+    frame[col]=pd.to_datetime(frame[col])
 daily["season"]=daily.date.dt.month.map(lambda m:"Winter" if m in (12,1,2) else "Pre-monsoon" if m in (3,4,5) else "Monsoon" if m in (6,7,8,9) else "Post-monsoon")
 cities=["Siliguri","Malda","Kolkata"]
-st.sidebar.markdown('<div class="mark">● Environmental Intelligence</div><div class="brand">UrbanPulse<span style="color:#6bd5b2!important">.</span>AI</div><div class="mark">WEST BENGAL / RESEARCH PLATFORM</div>',unsafe_allow_html=True)
-page=st.sidebar.radio("Explore",["Overview","Air Quality Intelligence","Weather Intelligence","Traffic Intelligence","Predictive Analytics","Geospatial Explorer","City Comparison","Data Sources & Methodology"],label_visibility="collapsed")
-st.sidebar.markdown("---");city=st.sidebar.selectbox("Focus city",cities)
+pages=["Overview","Air Quality Intelligence","Weather Intelligence","Traffic Intelligence","Predictive Analytics","Geospatial Explorer","City Comparison","Data Sources & Methodology"]
+brand()
+page=st.sidebar.radio("Explore",pages,label_visibility="collapsed")
+sidebar_label("Study scope")
+city=st.sidebar.selectbox("Focus city",cities)
 lo=daily.date.min().date();hi=daily.date.max().date()
 rng=st.sidebar.date_input("Historical period",value=(lo,hi),min_value=lo,max_value=hi)
-start,end=map(pd.Timestamp,rng) if isinstance(rng,(list,tuple)) and len(rng)==2 else (pd.Timestamp(lo),pd.Timestamp(hi))
-st.sidebar.caption("All dates in IST. Research observations, not official city AQI.")
+if isinstance(rng,(tuple,list)) and len(rng)==2:start,end=map(pd.Timestamp,rng)
+else:
+    start,end=pd.Timestamp(lo),pd.Timestamp(hi)
+    st.sidebar.caption("Select both dates to apply a period.")
+sidebar_scope(lo,hi)
 all_d=daily[daily.date.between(start,end)]
-d=all_d[all_d.city==city];h=hourly[(hourly.city==city)&hourly.timestamp.between(start,end+pd.Timedelta(days=1)-pd.Timedelta(seconds=1))]
+d=all_d[all_d.city==city]
+h=hourly[(hourly.city==city)&hourly.timestamp.between(start,end+pd.Timedelta(days=1)-pd.Timedelta(seconds=1))]
 s=station[(station.city==city)&station.timestamp.between(start,end+pd.Timedelta(days=1)-pd.Timedelta(seconds=1))]
+# Preserve the original selected-range station-level aggregations exactly.
 ss=s.groupby(["city","station_id","station","latitude","longitude"],as_index=False).agg(aqi=("aqi","median"),valid_aqi=("aqi","count"),pm25=("pm25","mean"))
+
 if page=="Overview":
-    heading("01 / CITY INTELLIGENCE","Urban environmental pulse","Pollution patterns, weather conditions and urban geography across three West Bengal cities.")
-    st.markdown(f'<div class="banner"><strong>THREE CITIES · VERIFIED MONITORING STATIONS</strong> &nbsp;|&nbsp; {fmt(summary.get("station_observations",0))} cleaned station-hour records &nbsp;|&nbsp; {lo} to {hi} &nbsp;|&nbsp; Historical research data.</div>',unsafe_allow_html=True)
-    last=d.dropna(subset=["aqi"]).tail(1);c=st.columns(4)
-    c[0].metric(f"{city} · last daily AQI",fmt(last.aqi.iloc[0],1) if len(last) else "—");c[1].metric("Mean PM2.5",fmt(d.pm25.mean(),1)+" µg/m³");c[2].metric("Station-hours",fmt(len(s)));c[3].metric("Period",f"{len(d):,} days")
-    st.caption("Daily AQI = mean of available hourly station medians (≥18 hours); not official city AQI.")
-    a,b=st.columns([1.6,1])
-    with a:st.subheader("Air quality trajectory");line(all_d,"date","aqi","Daily AQI mean")
+    heading("01 / Regional overview","Urban environmental pulse","A geographic briefing on historical air quality, monitoring coverage and seasonal variation across three West Bengal cities.",city,start,end)
+    evidence("ARCHIVED STUDY",f"{fmt(summary.get('station_observations',np.nan))} cleaned station-hour records",f"{fmt(station.station_id.nunique())} monitoring stations",f"{lo:%d %b %Y} — {hi:%d %b %Y}")
+    last=d.dropna(subset=["aqi"]).sort_values("date").tail(1)
+    latest=last.date.iloc[0].strftime("%d %b %Y") if len(last) else "No valid daily AQI"
+    metrics("overview",[
+        (f"{city} / last daily AQI",fmt(last.aqi.iloc[0],1) if len(last) else "—",latest+"; study aggregation, not official AQI."),
+        ("Mean PM2.5 · µg/m³",fmt(d.pm25.mean(),1),"Mean of the selected city's daily study PM2.5 values."),
+        ("Selected station-hours",fmt(len(s))),
+        ("Days in selected series",fmt(len(d)))])
+    section("FIELD MAP / MONITORING NETWORK",f"{city} monitoring network","Station medians for the selected dates, with mapped infrastructure as geographic context.")
+    left,right=st.columns([2.4,1],gap="medium")
+    with right:
+        roads=st.toggle("Major road overlay",value=True,key="overview_roads")
+        selected=station_focus(ss,city,"overview")
+        station_inventory(ss)
+    with left:
+        map_view(ss,city,OUT,roads=roads,selected=selected,height=370,key="overview_map")
+    section("TEMPORAL RECORD","Air quality trajectory","The same daily study statistic across all three cities and the selected period.")
+    line(all_d,"date","aqi","Daily study AQI",height=350,key="overview_history")
+    a,b=st.columns([1,1.35],gap="medium")
+    with a:
+        section("REGIONAL COMPARISON","City means","Selected period, available daily AQI.")
+        means=all_d.groupby("city",as_index=False).agg(aqi=("aqi","mean"),days=("aqi","count"))
+        bars(means,"city","aqi","Mean daily study AQI",height=265,key="overview_comparison")
+        if not means.empty:data_table(means,{"city":"City","aqi":st.column_config.NumberColumn("Mean AQI",format="%.2f"),"days":"Valid days"},key="overview_mean_table")
     with b:
-        st.subheader("City comparison");means=all_d.groupby("city",as_index=False).agg(aqi=("aqi","mean"),days=("aqi","count"));chart(px.bar(means,x="city",y="aqi",color="city",color_discrete_map=COLORS,hover_data=["days"]))
-    st.subheader(f"Monitoring network / {city}");mapview(ss,city);st.subheader("Seasonal distribution");box(all_d,"aqi")
+        section("SEASONAL RECORD","Seasonal distribution","Observed daily AQI by season and city.")
+        box(all_d,"aqi",height=330,key="overview_seasons")
+    note("How to read the study AQI","Daily AQI is the mean of available hourly station medians with at least 18 observed hours. It is not official city AQI.")
+
 elif page=="Air Quality Intelligence":
-    heading("02 / AIR QUALITY",f"{city} air quality intelligence","Measured particulate trends, source-reported AQI and separate reference-station gases.")
-    c=st.columns(3);c[0].metric("Mean daily AQI",fmt(d.aqi.mean(),1));c[1].metric("PM2.5",fmt(d.pm25.mean(),1)+" µg/m³");c[2].metric("PM10",fmt(d.pm10.mean(),1)+" µg/m³")
-    met=st.selectbox("Indicator",["aqi","pm25","pm10"],format_func=lambda x:{"aqi":"AQI study aggregate","pm25":"PM2.5 (µg/m³)","pm10":"PM10 (µg/m³)"}[x]);gr=st.radio("Resolution",["Daily","Hourly"],horizontal=True)
-    line(d if gr=="Daily" else h,"date" if gr=="Daily" else "timestamp",met)
-    a,b=st.columns(2)
-    with a:st.subheader("Seasonal distribution");box(d,met)
+    heading("02 / Atmospheric record",f"{city} air quality intelligence","Measured particulate trends, source-reported AQI and independent reference-monitor measurements.",city,start,end)
+    metrics("air",[("Mean daily study AQI",fmt(d.aqi.mean(),1)),("Mean PM2.5 · µg/m³",fmt(d.pm25.mean(),1)),("Mean PM10 · µg/m³",fmt(d.pm10.mean(),1))])
+    section("OBSERVATION SERIES","Particulate & AQI record","Choose the statistic and temporal resolution. Missing values are never filled with simulated readings.")
+    a,b=st.columns([2,1],gap="medium")
+    with a:met=st.selectbox("Indicator",["aqi","pm25","pm10"],format_func=lambda x:{"aqi":"AQI study aggregate","pm25":"PM2.5 (µg/m³)","pm10":"PM10 (µg/m³)"}[x])
+    with b:gr=st.radio("Resolution",["Daily","Hourly"],horizontal=True)
+    line(d if gr=="Daily" else h,"date" if gr=="Daily" else "timestamp",met,LABELS[met],height=410,key="air_series")
+    a,b=st.columns([1.15,1],gap="medium")
+    with a:
+        section("SEASONAL BEHAVIOR","Seasonal distribution","Boxplots summarize the selected period; extremes remain visible.")
+        box(d,met,height=330,key="air_seasons")
     with b:
-        st.subheader("Station differences")
-        if not ss.empty:chart(px.bar(ss,x="station",y="aqi",color="city",color_discrete_map=COLORS,hover_data=["valid_aqi"]),330)
-    st.subheader("OpenAQ / CPCB reference measurements")
+        section("SITE DIFFERENCES","Station differences","Median station study AQI, not an official classification.")
+        bars(ss,"station","aqi","Median study AQI",height=320,key="air_station",sort=True)
+        if not ss.empty:
+            data_table(ss[["station","aqi","valid_aqi"]],station_columns(),key="air_station_table")
+    section("SEPARATE REFERENCE DATASET","OpenAQ / CPCB reference measurements","Reference instrument values remain separate from the WBPCB sensor-hour time series.")
     ref=get("reference.parquet")
     if not ref.empty:
-        ref["timestamp_local"]=pd.to_datetime(ref.timestamp_local);ref=ref[(ref.city==city)&ref.timestamp_local.between(start,end+pd.Timedelta(days=1))]
-    if ref.empty:st.info("No verified reference-monitor values in this city/date range; CO and O₃ are not simulated.")
+        ref["timestamp_local"]=pd.to_datetime(ref.timestamp_local)
+        ref=ref[(ref.city==city)&ref.timestamp_local.between(start,end+pd.Timedelta(days=1))]
+    if ref.empty:
+        empty("No verified reference-monitor values for this city/date range. CO and O₃ are not simulated.")
     else:
-        param=st.selectbox("Reference parameter",sorted(ref.parameter.unique()));r=ref[ref.parameter==param].copy();unit=st.selectbox("Source unit",sorted(r.units.dropna().unique()));r=r[r.units==unit];r["date"]=r.timestamp_local.dt.normalize();line(r.groupby(["date","city"],as_index=False).value.mean(),"date","value",f"{param.upper()} ({unit})")
-    st.caption("Raw WBPCB NO₂ and SO₂ are retained with unverified source units. Reference values remain a separate station dataset.")
+        a,b=st.columns([1.3,1],gap="medium")
+        with a:param=st.selectbox("Reference parameter",sorted(ref.parameter.unique()))
+        r=ref[ref.parameter==param].copy()
+        with b:unit=st.selectbox("Source unit",sorted(r.units.dropna().unique()))
+        r=r[r.units==unit];r["date"]=r.timestamp_local.dt.normalize()
+        line(r.groupby(["date","city"],as_index=False).value.mean(),"date","value",f"{param.upper()} ({unit})",height=320,key="air_reference")
+    note("Source boundary","Raw WBPCB NO₂ and SO₂ are retained with unverified source units. Reference values remain a separate station dataset.")
+
 elif page=="Weather Intelligence":
-    heading("03 / WEATHER",f"{city} weather intelligence","External temperature, relative humidity, wind and gauge-derived gridded rainfall.")
-    c=st.columns(3);c[0].metric("Temperature",fmt(d.temperature.mean(),1)+" °C");c[1].metric("Relative humidity",fmt(d.humidity.mean(),1)+"%");c[2].metric("Rainfall grid-days",fmt(d.rainfall_mm.notna().sum() if "rainfall_mm" in d else 0))
-    a,b=st.columns(2)
-    with a:st.subheader("Temperature");line(d,"date","temperature","°C")
-    with b:st.subheader("Humidity");line(d,"date","humidity","Relative humidity (%)")
-    st.subheader("IMD rainfall · 1° grid estimate")
-    if "rainfall_mm" in d and d.rainfall_mm.notna().any():chart(px.bar(d.dropna(subset=["rainfall_mm"]),x="date",y="rainfall_mm",color="city",color_discrete_map=COLORS))
-    else:st.info("No verified rainfall grid values in selected dates.")
-    st.caption("IMD 2023–2025; 2026 rainfall unavailable; nearest grid cell is not a city rain gauge.")
-    st.subheader("Wind speed");line(h,"timestamp","wind_speed","m/s")
-    w=h.loc[(h.wind_speed>0)&h.wind_direction.notna()].copy()
-    if not w.empty:
-        w["direction_bin"]=(w.wind_direction/22.5).round()*22.5%360
-        rose=w.groupby("direction_bin",as_index=False).size()
-        chart(px.bar_polar(rose,r="size",theta="direction_bin",labels={"size":"Valid hourly readings"}),330)
-        st.caption("Wind direction shown only where positive wind speed was recorded.")
-    st.subheader("Exploratory Spearman association");cols=[x for x in ["aqi","pm25","temperature","humidity","rainfall_mm"] if x in d and d[x].notna().sum()>2]
-    if len(cols)>1:chart(px.imshow(d[cols].corr(method="spearman"),zmin=-1,zmax=1,color_continuous_scale="RdBu_r",text_auto=".2f"),340)
-    st.caption("Association is descriptive, not causal.")
+    heading("03 / Meteorological context",f"{city} weather intelligence","Observed external conditions and gauge-derived rainfall. The time series retain their separate observational and spatial contexts.",city,start,end)
+    metrics("weather",[("Mean temperature · °C",fmt(d.temperature.mean(),1)),("Mean relative humidity · %",fmt(d.humidity.mean(),1)),("Rainfall grid-days",fmt(d.rainfall_mm.notna().sum() if "rainfall_mm" in d else 0))])
+    section("SURFACE CONDITIONS","Temperature & relative humidity","The observed station-derived daily series, aligned over the selected period.")
+    a,b=st.columns(2,gap="medium")
+    with a:
+        st.markdown("**Temperature · °C**")
+        line(d,"date","temperature","Temperature (°C)",height=315,key="weather_temperature",color=SLATE)
+    with b:
+        st.markdown("**Relative humidity · %**")
+        line(d,"date","humidity","Relative humidity (%)",height=315,key="weather_humidity",color=FOREST)
+    section("GAUGE-DERIVED RAINFALL","IMD rainfall · 1° grid estimate","The nearest grid cell estimates local rainfall, not a city rain gauge.")
+    if "rainfall_mm" in d and d.rainfall_mm.notna().any():
+        rain=d.dropna(subset=["rainfall_mm"])
+        fig=go.Figure(go.Bar(x=rain.date,y=rain.rainfall_mm,marker=dict(color=SLATE,line=dict(width=0)),name="IMD grid estimate",
+            hovertemplate="%{x|%d %b %Y}<br>Rainfall estimate: %{y:.2f} mm<extra></extra>"))
+        fig.update_layout(yaxis_title="Grid rainfall (mm)",xaxis_title=None,bargap=.12)
+        chart(fig,365,key="weather_rain",showlegend=False)
+    else:empty("No verified rainfall grid values in selected dates.")
+    note("Coverage limitation","IMD 2023–2025; 2026 rainfall unavailable. Values represent the nearest grid cell, not a direct city rain gauge.")
+    a,b=st.columns([1.5,1],gap="medium")
+    with a:
+        section("WIND OBSERVATIONS","Wind speed","Available hourly measurements, with gaps preserved.")
+        line(h,"timestamp","wind_speed","Wind speed (m/s)",height=325,key="weather_wind",color=SLATE)
+    with b:
+        section("DIRECTION DISTRIBUTION","Wind direction","Only positive recorded wind speed contributes.")
+        w=h.loc[(h.wind_speed>0)&h.wind_direction.notna()].copy()
+        if not w.empty:
+            w["direction_bin"]=(w.wind_direction/22.5).round()*22.5%360
+            rose=w.groupby("direction_bin",as_index=False).size()
+            fig=go.Figure(go.Barpolar(r=rose["size"],theta=rose.direction_bin,width=19,
+                marker=dict(color=FOREST,line=dict(color=PAPER,width=1)),
+                hovertemplate="Direction: %{theta}°<br>Valid readings: %{r:,}<extra></extra>"))
+            fig.update_layout(polar=dict(bgcolor=PAPER,radialaxis=dict(gridcolor=GRID,tickfont=dict(size=10),angle=0),
+                angularaxis=dict(rotation=90,direction="clockwise",tickmode="array",tickvals=[0,45,90,135,180,225,270,315],ticktext=["N","NE","E","SE","S","SW","W","NW"],gridcolor=GRID,tickfont=dict(size=11))))
+            chart(fig,325,axes=False,margin=dict(l=34,r=34,t=25,b=25),key="weather_rose",showlegend=False)
+        else:empty("No positive wind-speed observations with direction in this selection.")
+    section("EXPLORATORY ASSOCIATION","Spearman association","Pairwise associations from the available daily values; association is descriptive, not causal.")
+    cols=[x for x in ["aqi","pm25","temperature","humidity","rainfall_mm"] if x in d and d[x].notna().sum()>2]
+    if len(cols)>1:
+        corr=d[cols].corr(method="spearman")
+        names=[{"aqi":"AQI","pm25":"PM2.5","temperature":"Temp.","humidity":"RH","rainfall_mm":"Rainfall"}[x] for x in cols]
+        z=corr.to_numpy()
+        text=np.where(np.isfinite(z),np.vectorize(lambda x:f"{x:.2f}")(z),"—")
+        fig=go.Figure(go.Heatmap(z=z,x=names,y=names,zmin=-1,zmax=1,colorscale=[[0,"#a64d34"],[.5,"#f4f4ed"],[1,"#275c45"]],
+            text=text,texttemplate="%{text}",colorbar=dict(title="ρ",thickness=14),hovertemplate="%{x} × %{y}<br>Spearman ρ: %{z:.3f}<extra></extra>"))
+        fig.update_yaxes(autorange="reversed")
+        chart(fig,360,axes=False,margin=dict(l=90,r=60,t=17,b=45),key="weather_corr",showlegend=False)
+    else:empty("Insufficient verified daily variables to compute association.")
+
 elif page=="Traffic Intelligence":
-    heading("04 / INFRASTRUCTURE",f"{city} road network intelligence","Actual mapped roads and infrastructure density, separate from measured traffic.")
-    st.warning("No verified traffic volume, congestion or speed series. Road density is mapped infrastructure, not traffic volume.")
+    heading("04 / Urban infrastructure",f"{city} road network intelligence","Mapped road geometry and study-window infrastructure density, without treating static roads as measured traffic.",city,start,end)
+    note("Infrastructure evidence only","No verified traffic volume, congestion or speed series was acquired. Road density is mapped infrastructure, not traffic volume.","caution")
     road=get("road_metrics.csv")
     if not road.empty:
         rr=road[road.city==city]
         if not rr.empty:
-            q=rr.iloc[0];c=st.columns(3);c[0].metric("Mapped road length",fmt(q.mapped_road_km,1)+" km");c[1].metric("Study area",fmt(q.study_area_km2,1)+" km²");c[2].metric("Road density",fmt(q.density_km_per_km2,2)+" km/km²")
-        chart(px.bar(road,x="city",y="density_km_per_km2",color="city",color_discrete_map=COLORS))
-    else:st.info("Road geometry not yet available.")
-    mapview(ss,city,True,st.checkbox("Include residential and unclassified roads"))
+            row=rr.iloc[0]
+            metrics("traffic",[("Mapped road length · km",fmt(row.mapped_road_km,1)),("Study area · km²",fmt(row.study_area_km2,1)),("Road density · km/km²",fmt(row.density_km_per_km2,2))])
+    else:empty("Road geometry and study-window statistics not yet available.")
+    section("ROAD ATLAS / MONITORING CONTEXT","Mapped road network","Explore major roads and the geographic relationships of verified station locations.")
+    left,right=st.columns([2.25,1],gap="medium")
+    with right:
+        allroads=st.checkbox("Include residential and unclassified roads")
+        selected=station_focus(ss,city,"traffic")
+        station_inventory(ss)
+    with left:map_view(ss,city,OUT,roads=True,all_roads=allroads,selected=selected,height=450,key="traffic_map")
+    section("COMPARATIVE INFRASTRUCTURE","Road density by city","Study windows, projected road length per square kilometer. Not observed traffic.")
+    if not road.empty:
+        bars(road,"city","density_km_per_km2","Mapped road km / study km²",height=270,decimals=2,key="traffic_density")
+        data_table(road,{"city":"City","mapped_road_km":st.column_config.NumberColumn("Road length (km)",format="%.1f"),"study_area_km2":st.column_config.NumberColumn("Study area (km²)",format="%.1f"),"density_km_per_km2":st.column_config.NumberColumn("Density (km/km²)",format="%.2f")},key="traffic_table")
+    else:empty()
 elif page=="Predictive Analytics":
-    heading("05 / MACHINE LEARNING",f"{city} predictive analytics","Chronological model evaluation and clearly labelled forecasts from the last verified observation.")
+    heading("05 / Forecast laboratory",f"{city} predictive analytics","Chronological model evaluation, recursive forecast paths and retrospective anomalies. Observations and predictions are kept distinct.",city,start,end)
     scores=get("model_metrics.csv");future=get("forecasts.parquet");back=get("backtest_predictions.parquet")
     gran=st.radio("Forecast window",["hourly","daily"],format_func=lambda x:"24-hour AQI" if x=="hourly" else "7-day AQI",horizontal=True)
     m=scores[(scores.city==city)&(scores.granularity==gran)] if not scores.empty else pd.DataFrame()
-    if m.empty:st.info("Models for this city and horizon are not trained yet. Run the forecast pipeline.")
+    if m.empty:
+        empty("Models for this city and horizon are not trained yet. Run the forecasting pipeline.")
     else:
         hold=m[m.split=="holdout"];selected=hold[hold.selected_on_validation.astype(str).str.lower().isin(["true","1"])]
         if not selected.empty:
-            q=selected.iloc[0];c=st.columns(4);c[0].metric("Selected on validation",q.model);c[1].metric("Holdout MAE",fmt(q.mae,2));c[2].metric("Holdout RMSE",fmt(q.rmse,2));c[3].metric("Holdout R²",fmt(q.r2,3))
-        st.subheader("Independent holdout comparison")
-        if not hold.empty:chart(px.bar(hold.sort_values("mae"),x="model",y="mae",color="model",color_discrete_sequence=["#168d80","#5aa4a0","#496bd1","#d97843","#8a779c","#94a2a5"],text_auto=".1f"),330)
-        st.dataframe(m[["split","model","mae","rmse","r2","evaluation_origins","n_comparisons","selected_on_validation"]].sort_values(["split","mae"]),hide_index=True,width="stretch")
+            q=selected.iloc[0]
+            metrics("forecast",[("Selected on validation",q.model,"Selection used validation MAE only."),
+                ("Holdout MAE · AQI points",fmt(q.mae,2),"Lower is better."),
+                ("Holdout RMSE · AQI points",fmt(q.rmse,2),"Lower is better."),
+                ("Holdout R²",fmt(q.r2,3),"Higher is better; negative is possible.")])
+            base=hold[hold.model=="Persistence"]
+            if q.r2<0:
+                note("Limited holdout generalisation","The validation-selected model has negative holdout R². This is an exploratory forecast, not a reliable operational prediction.","caution")
+            if not base.empty and q.mae>base.mae.iloc[0]:
+                note("Baseline comparison",f"The validation-selected model had a higher holdout MAE ({q.mae:.2f}) than persistence ({base.mae.iloc[0]:.2f}). We retain the original validation-based selection.","caution")
+        section("FORECAST TRACE / FROZEN STUDY RUN","Forecast from latest observation","The forecast origin and output are fixed to the verified research run, independent of the exploratory date filter.")
         if not future.empty:
             f=future[(future.city==city)&(future.granularity==gran)].sort_values("timestamp")
             if not f.empty:
-                st.subheader("Forecast from latest observation")
-                origin=pd.Timestamp(f.origin.iloc[0]);st.info(f"Prediction origin: {origin:%Y-%m-%d %H:%M} IST. Model outputs, not actual readings.")
+                origin=pd.Timestamp(f.origin.iloc[0])
+                evidence("MODEL OUTPUT",f"Origin {origin:%d %b %Y %H:%M} IST",f"{f.model.iloc[0]}",f"{len(f)} predicted steps")
                 hist=(hourly.loc[hourly.city==city,["timestamp","aqi"]].rename(columns={"timestamp":"date"}) if gran=="hourly" else daily[daily.city==city]).sort_values("date").tail(72 if gran=="hourly" else 28)
-                fig=go.Figure();fig.add_trace(go.Scatter(x=hist.date,y=hist.aqi,name="Historical study statistic",line=dict(color="#168d80",width=2)))
+                fig=go.Figure()
+                fig.add_vrect(x0=origin,x1=f.timestamp.max(),fillcolor="#f0e0d2",opacity=.28,layer="below",line_width=0)
+                fig.add_shape(type="line",xref="x",yref="paper",x0=origin,x1=origin,y0=0,y1=1,line=dict(color="#776f60",width=1.5,dash="dot"))
+                fig.add_annotation(x=origin,y=.97,yref="paper",text="Forecast origin",showarrow=False,xanchor="left",xshift=5,font=dict(size=10,color="#776451"),bgcolor="#fcfcf7")
+                fig.add_trace(go.Scatter(x=hist.date,y=hist.aqi,name="Historical study statistic",mode="lines",line=dict(color=FOREST,width=2.2),connectgaps=False,
+                    hovertemplate="%{x|%d %b %Y %H:%M}<br>Observed study AQI: %{y:.2f}<extra></extra>"))
                 if f.empirical_low.notna().any():
                     fig.add_trace(go.Scatter(x=f.timestamp,y=f.empirical_low,line=dict(width=0),showlegend=False,hoverinfo="skip"))
-                    fig.add_trace(go.Scatter(x=f.timestamp,y=f.empirical_high,line=dict(width=0),fill="tonexty",fillcolor="rgba(217,120,67,.16)",name="Empirical residual band"))
-                fig.add_trace(go.Scatter(x=f.timestamp,y=f.predicted_aqi,name=f'{f.model.iloc[0]} forecast',line=dict(color="#d97843",width=3,dash="dash"),mode="lines+markers"));chart(fig)
-                st.caption("Empirical 10th–90th percentile validation residual band; not a calibrated confidence interval.")
+                    fig.add_trace(go.Scatter(x=f.timestamp,y=f.empirical_high,line=dict(width=0),fill="tonexty",fillcolor="rgba(166,77,52,.16)",
+                        name="Empirical residual band",hovertemplate="Residual upper bound: %{y:.2f}<extra></extra>"))
+                fig.add_trace(go.Scatter(x=f.timestamp,y=f.predicted_aqi,name=f"{f.model.iloc[0]} forecast",line=dict(color=TERRACOTTA,width=2.5,dash="dash"),
+                    mode="lines+markers",marker=dict(size=5),hovertemplate="%{x|%d %b %Y %H:%M}<br>Predicted study AQI: %{y:.2f}<extra></extra>"))
+                fig.update_layout(yaxis_title="Study AQI",xaxis_title="Observation / forecast time (IST)")
+                chart(fig,430,hovermode="x unified",margin=dict(l=46,r=22,t=73,b=42),key="forecast_trace",showlegend=True)
+                note("Uncertainty definition","The 10th–90th percentile validation residual band is empirical; it is not a calibrated confidence interval. Shaded future region contains model outputs, not actual readings.")
+            else:empty("No fixed forecast steps for this city and horizon.")
+        else:empty("No model forecast outputs are available.")
+        section("INDEPENDENT EVALUATION","Independent holdout comparison","Lower mean absolute error is better. The selected model is determined by validation, not holdout hindsight.")
+        if not hold.empty:
+            bars(hold.sort_values("mae"),"model","mae","Holdout MAE (AQI points)",height=310 if len(hold)<5 else 365,decimals=2,selected_col="selected_on_validation",key="forecast_comparison")
+            st.caption("Forest green: selected using validation MAE. Ochre: persistence baseline when not selected. Muted bars: other candidate models.")
+        with st.expander("Complete validation & holdout scorecard",expanded=True):
+            data_table(m[["split","model","mae","rmse","r2","evaluation_origins","n_comparisons","selected_on_validation"]].sort_values(["split","mae"]),
+                {"split":"Split","model":"Model","mae":st.column_config.NumberColumn("MAE",format="%.3f"),"rmse":st.column_config.NumberColumn("RMSE",format="%.3f"),
+                 "r2":st.column_config.NumberColumn("R²",format="%.3f"),"evaluation_origins":"Origins","n_comparisons":"Observed pairs","selected_on_validation":"Validation-selected"},key="forecast_metrics")
+        section("ROLLING-ORIGIN INSPECTION","Actual vs predicted · holdout rolling origin","Inspect the observed and predicted path at any recorded holdout forecast origin.")
         if not back.empty:
             b=back[(back.city==city)&(back.granularity==gran)&(back.split=="holdout")]
             if not b.empty:
-                st.subheader("Actual vs predicted · holdout rolling origin");chosen=st.selectbox("Inspect model",sorted(b.model.unique()))
-                p=b[b.model==chosen];origin=st.selectbox("Origin",sorted(p.origin.unique()),format_func=lambda x:str(pd.Timestamp(x)));p=p[p.origin==origin]
+                c1,c2=st.columns([1,1.2],gap="medium")
+                with c1:chosen=st.selectbox("Inspect model",sorted(b.model.unique()))
+                p=b[b.model==chosen]
+                with c2:origin=st.selectbox("Origin",sorted(p.origin.unique()),format_func=lambda x:str(pd.Timestamp(x)))
+                p=p[p.origin==origin].sort_values("timestamp")
                 fig=go.Figure()
-                for name,col,color in [("Actual","actual","#168d80"),("Predicted","predicted","#d97843")]:fig.add_trace(go.Scatter(x=p.timestamp,y=p[col],name=name,mode="lines+markers",line=dict(color=color)))
-                chart(fig,330)
+                for name,col,color,dash in [("Actual","actual",FOREST,"solid"),("Predicted","predicted",TERRACOTTA,"dash")]:
+                    fig.add_trace(go.Scatter(x=p.timestamp,y=p[col],name=name,mode="lines+markers",line=dict(color=color,width=2.4,dash=dash),
+                        marker=dict(size=5),hovertemplate="%{x|%d %b %Y %H:%M}<br>"+name+" AQI: %{y:.2f}<extra></extra>"))
+                fig.update_layout(yaxis_title="Study AQI",xaxis_title="Target time (IST)")
+                chart(fig,350,hovermode="x unified",key="forecast_origin",showlegend=True)
+            else:empty("No verified holdout origin pairs for this city and horizon.")
+        else:empty("No verified rolling-origin predictions available.")
         st.caption("Selection uses validation MAE only; the later holdout is evaluated separately; missing targets are not imputed.")
-    st.subheader("Clustering and anomaly detection")
+    section("RETROSPECTIVE ANALYSIS / SELECTED DATE RANGE","Clustering and anomaly detection","Explore already-computed cluster labels and Isolation Forest unusual-day flags in the historical selection.")
     pat=get("patterns.parquet")
     if not pat.empty:
-        pat=pat[pat.city==city].merge(d[["city","date","aqi","temperature","humidity"]],on=["city","date"])
+        pat=pat[pat.city==city].merge(d[["city","date","aqi","temperature","humidity"]],on=["city","date"]).sort_values("date")
         if not pat.empty:
-            cl=st.selectbox("Clustering algorithm",["kmeans_cluster","dbscan_cluster"],format_func=lambda x:"K-Means" if x=="kmeans_cluster" else "DBSCAN");pat[cl]=pat[cl].astype(str)
-            chart(px.scatter(pat,x="temperature",y="aqi",color=cl,hover_data=["date","humidity"]),340)
-            flags=pat[pat.anomaly];st.metric("Isolation Forest unusual days",len(flags));st.dataframe(flags[["date","aqi","temperature","humidity","anomaly_score"]].sort_values("anomaly_score",ascending=False).head(20),hide_index=True,width="stretch")
-        else:st.info("No cluster records in this date range.")
+            cl=st.selectbox("Clustering algorithm",["kmeans_cluster","dbscan_cluster"],format_func=lambda x:"K-Means" if x=="kmeans_cluster" else "DBSCAN")
+            pat[cl]=pat[cl].astype(str)
+            flags=pat[pat.anomaly]
+            a,b=st.columns([1.3,1],gap="medium")
+            with a:
+                st.markdown("**Cluster distribution**")
+                palette={v:("#aeb9ad" if v=="-1" else PALETTE[i%len(PALETTE)]) for i,v in enumerate(sorted(pat[cl].unique()))}
+                fig=px.scatter(pat,x="temperature",y="aqi",color=cl,color_discrete_map=palette,hover_data=["date","humidity"],
+                    labels={"temperature":"Temperature (°C)","aqi":"Study AQI",cl:"Cluster","date":"Date","humidity":"Humidity (%)"})
+                fig.update_traces(marker=dict(size=5,opacity=.58,line=dict(width=0)))
+                chart(fig,340,key="forecast_clusters")
+            with b:
+                st.markdown("**Flag register**")
+                st.metric("Isolation Forest unusual days",len(flags),help="Existing retrospective unusual-day flags. Not verified hazardous events.")
+                note("Flag interpretation","An unusual-day flag signals statistical rarity in the study features, not a verified pollution event.")
+                if not flags.empty:
+                    data_table(flags[["date","aqi","temperature","humidity","anomaly_score"]].sort_values("anomaly_score",ascending=False).head(20),
+                        {"date":st.column_config.DateColumn("Date",format="YYYY-MM-DD"),"aqi":st.column_config.NumberColumn("Study AQI",format="%.1f"),
+                        "temperature":st.column_config.NumberColumn("Temp. °C",format="%.1f"),"humidity":st.column_config.NumberColumn("RH %",format="%.1f"),
+                        "anomaly_score":st.column_config.NumberColumn("Anomaly score",format="%.3f")},height=260,key="forecast_flags")
+                else:empty("No unusual days flagged in this historical selection.")
+            section("TEMPORAL CONTEXT","Unusual days in the observed series","Markers show existing anomaly flags against the observed AQI trajectory.")
+            fig=go.Figure(go.Scatter(x=pat.date,y=pat.aqi,mode="lines",line=dict(color="#82978a",width=1.5),name="Observed study AQI",connectgaps=False))
+            if not flags.empty:
+                fig.add_trace(go.Scatter(x=flags.date,y=flags.aqi,mode="markers",name="Isolation Forest flags",
+                    marker=dict(color=TERRACOTTA,size=7,line=dict(color=PAPER,width=1)),customdata=flags.anomaly_score,
+                    hovertemplate="%{x|%d %b %Y}<br>Study AQI: %{y:.1f}<br>Anomaly score: %{customdata:.3f}<extra></extra>"))
+            fig.update_layout(yaxis_title="Study AQI",xaxis_title="Historical date")
+            chart(fig,300,key="forecast_anomaly_timeline",showlegend=True)
+        else:empty("No cluster records in this historical date range.")
+    else:empty("No acquired cluster or anomaly records.")
+
 elif page=="Geospatial Explorer":
-    heading("06 / GEOINTELLIGENCE",f"{city} geospatial explorer","Verified station coordinates, spatial differences and mapped roads.")
-    mapview(ss,city,st.toggle("Overlay major roads",value=True))
-    st.subheader("Observed station differences");st.dataframe(ss[["station","latitude","longitude","aqi","pm25","valid_aqi"]].sort_values("aqi",ascending=False),hide_index=True,width="stretch")
-    st.caption("Higher station medians indicate candidates for research, not verified emission or traffic hotspots.")
+    heading("06 / Geographic intelligence",f"{city} geospatial explorer","Verified monitoring coordinates, spatial differences and the mapped road network. Focus an observed station for geographic detail.",city,start,end)
+    evidence("MAP SCOPE","WGS84 monitoring locations",f"{len(ss)} sites in the date selection","Mapped roads from OpenStreetMap")
+    section("GEOGRAPHIC REGISTER","Observed monitoring geography","The station color represents median study AQI. No continuous surface or inferred exposure is drawn.")
+    a,b=st.columns([2.5,1],gap="medium")
+    with b:
+        roads=st.toggle("Overlay major roads",value=True)
+        selected=station_focus(ss,city,"geo")
+        station_inventory(ss)
+    with a:map_view(ss,city,OUT,roads=roads,selected=selected,height=510,key="geo_map")
+    section("STATION EVIDENCE","Observed station differences","Station coordinates, median AQI, mean PM2.5 and valid hours for the selected dates.")
+    data_table(ss[["station","latitude","longitude","aqi","pm25","valid_aqi"]].sort_values("aqi",ascending=False),station_columns(),key="geo_table")
+    note("Interpretation boundary","Higher station medians are candidates for research, not verified emission or traffic hotspots. Spatial coverage is the sampled monitoring network, not city-wide exposure.")
+
 elif page=="City Comparison":
-    heading("07 / CITY COMPARISON","One region. Three urban profiles.","Compare the same period with a common methodology and explicit data coverage.")
+    heading("07 / Regional comparison","One region. Three urban profiles.","Compare Siliguri, Malda and Kolkata under the same selected period and shared study methodology.", "All cities",start,end)
     opts={"aqi":"AQI study mean","pm25":"PM2.5 (µg/m³)","pm10":"PM10 (µg/m³)","temperature":"Temperature (°C)","humidity":"Humidity (%)","rainfall_mm":"IMD rainfall (mm)"}
     met=st.selectbox("Compare indicator",[k for k in opts if k in all_d],format_func=opts.get)
-    line(all_d,"date",met,opts[met]);c=st.columns(3)
-    for slot,ci in zip(c,cities):
-        x=all_d[all_d.city==ci];slot.metric(ci,fmt(x[met].mean(),1),help=f"{x[met].notna().sum()} valid days")
-    st.subheader("Seasonal differences");box(all_d,met);st.dataframe(all_d.groupby("city")[met].agg(["mean","median","std","count"]).reset_index(),hide_index=True,width="stretch")
-    st.caption("Station coverage and instrument differences affect comparisons; rainfall values are grid-derived.")
+    entries=[]
+    for ci in cities:
+        x=all_d[all_d.city==ci]
+        entries.append((ci,fmt(x[met].mean(),1),f"{x[met].notna().sum()} valid days; {opts[met]}"))
+    metrics("compare",entries)
+    section("ALIGNED OBSERVATION WINDOW","Comparative historical record",f"{opts[met]} — each city uses the same date selection; missing observations remain gaps.")
+    line(all_d,"date",met,opts[met],height=420,key="compare_series")
+    a,b=st.columns([1.4,1],gap="medium")
+    with a:
+        section("SEASONAL CONTRAST","Seasonal differences","Distribution across common seasons and cities.")
+        box(all_d,met,height=350,key="compare_seasons")
+    with b:
+        section("DATA COVERAGE","Comparison summary","Mean, median, standard deviation and count of valid daily values.")
+        data_table(all_d.groupby("city")[met].agg(["mean","median","std","count"]).reset_index(),
+            {"city":"City","mean":st.column_config.NumberColumn("Mean",format="%.2f"),"median":st.column_config.NumberColumn("Median",format="%.2f"),"std":st.column_config.NumberColumn("Std. dev.",format="%.2f"),"count":"Valid days"},key="compare_summary")
+        note("Comparability","Station coverage and instrument differences affect comparisons. Rainfall is a grid-derived estimate.")
+
 else:
-    heading("08 / TRANSPARENCY","Data sources & methodology","Every source, data gap and modeling decision is documented. No synthetic production observations.")
-    st.subheader("Station coverage and quality");q=get("station_quality.csv")
-    if not q.empty:st.dataframe(q[["city","station","raw_rows","clean_rows","duplicates","missing_hours","aqi_valid","aqi_coverage","first","last"]],hide_index=True,width="stretch")
-    st.json(summary,expanded=False)
+    heading("08 / Research transparency","Data sources & methodology","Inspect the source inventory, coverage, method and original model evaluation. No synthetic production observations are included.","All cities",start,end)
+    evidence("PROVENANCE",f"{fmt(summary.get('source_files',np.nan))} acquired source files",f"{fmt(summary.get('station_observations',np.nan))} cleaned station-hour records",f"{fmt(summary.get('reference_measurements',np.nan))} separate reference measurements")
+    section("OBSERVATION INTEGRITY","Station coverage and quality","Station coverage is computed within the respective recorded spans, not assumed complete.")
+    q=get("station_quality.csv")
+    if not q.empty:
+        cov=q.copy()
+        cov["coverage_pct"]=cov.aqi_coverage*100
+        cov["station_label"]=cov.city+" / "+cov.station
+        def compact_site(row):
+            ci=row.city
+            name=str(row.station).title().replace("Wbpcb","WBPCB").replace("C.U","CU")
+            name=name.replace(ci+" ","").replace(", "+ci,"")
+            name=name.replace("University Of North Bengal","North Bengal Univ.").replace("Presidency University","Presidency Univ.").replace("Municipality","Municip.").replace("Vivekananda College For Women, Barisha","Vivekananda Women’s Coll.")
+            return f"{ci} / {name}"
+        cov["display_station"]=cov.apply(compact_site,axis=1)
+        bars(cov,"station_label","coverage_pct","Valid AQI coverage (% of station span)",height=445,key="sources_coverage",display_col="display_station",suffix="%",left_margin=155)
+        data_table(q[["city","station","raw_rows","clean_rows","duplicates","missing_hours","aqi_valid","aqi_coverage","first","last"]],
+            {"city":"City","station":st.column_config.TextColumn("Monitoring station",width="large"),"raw_rows":"Raw rows","clean_rows":"Clean rows","duplicates":"Duplicates","missing_hours":"Missing hours","aqi_valid":"Valid AQI","aqi_coverage":st.column_config.NumberColumn("Valid AQI fraction",format="%.4f"),"first":"First date","last":"Last date"},key="sources_quality")
+    else:empty("Station-quality records have not been prepared.")
+    section("STUDY RECORD","Snapshot summary & source provenance","Inspect the exact prepared summary and download the underlying provenance/quality registers.")
+    with st.expander("Prepared dataset summary",expanded=False):
+        st.json(summary,expanded=True)
+    mf=OUT/"source_manifest.json"
+    a,b=st.columns(2,gap="medium")
+    with a:
+        if mf.exists():st.download_button("Download provenance manifest",mf.read_bytes(),"source_manifest.json","application/json",key="manifest_download")
+        else:empty("Source manifest unavailable.")
+    with b:
+        if not q.empty:st.download_button("Download data-quality report",q.to_csv(index=False),"station_quality.csv","text/csv",key="quality_download")
+    section("RESEARCH DOCUMENTATION","Methods & model evaluation","Original source descriptions and modeling limitations, without changes to the underlying research conclusions.")
     for filename in ["DATA_SOURCES.md","METHODOLOGY.md","MODEL_EVALUATION.md"]:
         p=ROOT/"docs"/filename
         with st.expander(filename,expanded=filename=="DATA_SOURCES.md"):
             if p.exists():st.markdown(p.read_text(encoding="utf-8"))
-    mf=OUT/"source_manifest.json"
-    if mf.exists():st.download_button("Download provenance manifest",mf.read_bytes(),"source_manifest.json","application/json")
-    if not q.empty:st.download_button("Download data-quality report",q.to_csv(index=False),"station_quality.csv","text/csv")
-st.markdown("---");st.caption("URBANPULSE AI / Open environmental research · Reproducible data and models · Not an official pollution or traffic advisory")
+            else:empty("Documentation file unavailable.")
+footer()

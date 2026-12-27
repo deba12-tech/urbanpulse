@@ -2,7 +2,7 @@
 <p align="center"><strong>Urban Intelligence &amp; Prediction Platform</strong><br>Siliguri · Malda · Kolkata | West Bengal, India</p>
 <p align="center">A reproducible environmental data science study from real monitoring records to independently evaluated forecasts and an interactive research dashboard.</p>
 
-![Actual UrbanPulse dashboard showing the historical city comparison and monitoring data](docs/assets/dashboard_overview.png)
+![Actual UrbanPulse Field Atlas dashboard with geographic monitoring context and historical study data](docs/assets/dashboard_overview.png)
 
 **Research snapshot:** 1 Jan 2023 – 25 Dec 2026 · 9 WBPCB stations · 278,419 cleaned station-hour records · 58,500 separate reference-monitor measurements · 6 city/horizon experiments · 8 dashboard sections.
 
@@ -113,6 +113,8 @@ The independent release audit verified every one of the **126 acquired source SH
 
 ## Dashboard
 
+The Environmental Field Atlas interface gives maps and analytical evidence priority through an editorial visual system, clear forecast/observation boundaries, station-focused exploration and responsive metric registers. See the [dashboard design gallery and verification](docs/DASHBOARD_DESIGN.md) for all eight screens, focused station and responsive views. The research data and model results are unchanged.
+
 | View | Research functionality |
 |---|---|
 | Overview | Historical city metrics, trajectories, city comparison and station map |
@@ -126,9 +128,9 @@ The independent release audit verified every one of the **126 acquired source SH
 
 Live local preview: start the app and open http://127.0.0.1:8502. **No public deployment is claimed.** The screenshots below were captured from the actual application.
 
-![Actual predictive analytics dashboard with Siliguri holdout metrics](docs/assets/dashboard_prediction.png)
+![Actual forecast laboratory with Siliguri holdout metrics and empirical residual band](docs/assets/dashboard_prediction.png)
 
-![Actual geospatial dashboard with station locations and road overlay](docs/assets/dashboard_geospatial.png)
+![Actual geographic field atlas with selected-date monitoring locations and mapped road overlay](docs/assets/dashboard_geospatial.png)
 
 ## Architecture
 

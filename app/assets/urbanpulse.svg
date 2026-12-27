@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="UrbanPulse AI field mark">
+<rect width="64" height="64" rx="3" fill="#275c45"/>
+<path d="M13 15h10v34H13zM27 15h10v34H27zM41 15h10v34H41z" fill="#d3dfcd" opacity=".26"/>
+<path d="M12 37h13l6-15 8 23 5-8h8" fill="none" stroke="#f6f5ed" stroke-width="3.5" stroke-linecap="square" stroke-linejoin="miter"/>
+</svg>
