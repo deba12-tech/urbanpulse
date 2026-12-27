@@ -46,12 +46,21 @@ def station_columns():
         "valid_aqi":st.column_config.NumberColumn("Valid AQI hours",format="%d")
     }
 
+from app.public_results import available as public_available, show_public_results
+
+if os.environ.get("URBANPULSE_PUBLIC_RESULTS")=="1" and public_available():
+    show_public_results()
+    st.stop()
+
 with st.spinner("Reading the verified research snapshot…",show_time=False):
     daily=get("city_daily.parquet")
     hourly=get("city_hourly.parquet")
     station=get("station_hourly.parquet")
     summary=jget("summary.json")
 if daily.empty or hourly.empty or station.empty:
+    if "URBANPULSE_DATA_DIR" not in os.environ and public_available():
+        show_public_results()
+        st.stop()
     heading("SETUP","UrbanPulse","Run the data collection and preparation pipeline first. No placeholder data is shown.")
     note("Verified snapshot required","The dashboard reads existing city_daily, city_hourly and station_hourly datasets. Restore or prepare the authorized data snapshot before exploring.","caution")
     st.code("python -m src.data.collect\npython -m src.data.prepare\nstreamlit run app/main.py")

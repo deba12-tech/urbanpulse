@@ -126,7 +126,7 @@ The Environmental Field Atlas interface gives maps and analytical evidence prior
 | City Comparison | Same-date comparisons, seasonality and coverage |
 | Data Sources & Methodology | Provenance, quality report, documentation, downloadable manifest |
 
-Live local preview: start the app and open http://127.0.0.1:8502. **No public deployment is claimed.** The screenshots below were captured from the actual application.
+Full local preview: start the app and open http://127.0.0.1:8502. The screenshots below were captured from the actual full-data application. The public research-results edition is linked in Deployment.
 
 ![Actual forecast laboratory with Siliguri holdout metrics and empirical residual band](docs/assets/dashboard_prediction.png)
 
@@ -195,7 +195,7 @@ py -3.10 -m venv .venv
 .\.venv\Scripts\python.exe -m src.visualization.release_figures
 ```
 
-For a new supported research setup use Python 3.13 and install the pinned top-level requirements.txt; historical scores were independently regenerated with the exact 3.10 lock. On other operating systems use `python -m venv .venv` and `.venv/bin/python`; install pinned top-level `requirements.txt` rather than the historical Windows-specific lock if platform differences require it. See [reproducibility notes](docs/REPRODUCIBILITY.md). The Git repository intentionally does not include raw/processed data. A code-only checkout displays a setup screen and dataset-dependent tests skip rather than substitute simulated values. Source availability may change; respect provider rate limits.
+For a new supported research setup use Python 3.13 and install the pinned top-level requirements.txt; historical scores were independently regenerated with the exact 3.10 lock. On other operating systems use `python -m venv .venv` and `.venv/bin/python`; install pinned top-level `requirements.txt` rather than the historical Windows-specific lock if platform differences require it. See [reproducibility notes](docs/REPRODUCIBILITY.md). The Git repository intentionally does not include raw/processed data. A code-only checkout displays the verified public research-results edition; full-data-dependent tests skip rather than substitute simulated values. Source availability may change; respect provider rate limits.
 
 ### Serve the dashboard (Python 3.13)
 
@@ -209,9 +209,11 @@ Optional: set `URBANPULSE_DATA_DIR` to the absolute location of an authorized pr
 
 ## Deployment
 
+**Public research-results edition:** [Open UrbanPulse on Streamlit](https://urbanpulse-nmjxwfgkav4dvdjtf4nyke.streamlit.app/). The hosted app presents the verified aggregate reports across eight workspaces, with live city, indicator and model comparison controls. The full local dashboard retains all observation-level interactions and uses the authorized prepared snapshot. The public edition does not include or simulate record-level data.
+
 Streamlit is the natural fit: no separate backend is required. The app reads prepared results; no expensive training occurs at startup. A Python 3.13 Dockerfile, Compose configuration, lean runtime pins, and optional read-only snapshot mount are prepared. For a local/private container demo, run `docker compose up --build` from a repository containing authorized prepared data. Visit http://127.0.0.1:8503.
 
-For public Streamlit Community Cloud, configure **main / app/main.py / Python 3.13** only after deciding how approved data can be provided to the remote host. The code repository alone intentionally will not carry raw or full processed data. See [deployment instructions and data-publication gate](docs/DEPLOYMENT.md) and [release report](docs/RELEASE_REPORT.md). No public hosting or claim of a live production deployment has been made.
+For Streamlit Community Cloud, configure **main / app/main.py / Python 3.13**. The public results view runs from the repository alone; full data access requires authorized storage. The code repository alone intentionally will not carry raw or full processed data. See [deployment instructions and data-publication gate](docs/DEPLOYMENT.md) and [release report](docs/RELEASE_REPORT.md). The public edition is an archived research presentation, not a production monitoring service.
 
 ## Limitations
 
