@@ -52,6 +52,15 @@ if os.environ.get("URBANPULSE_PUBLIC_RESULTS")=="1" and public_available():
     show_public_results()
     st.stop()
 
+from app.snapshot import configured as snapshot_configured, hosted_path, SnapshotError
+
+if "URBANPULSE_DATA_DIR" not in os.environ and not (OUT/"station_hourly.parquet").is_file() and snapshot_configured():
+    try:
+        with st.spinner("Opening verified private research snapshot.",show_time=False):
+            OUT=hosted_path()
+    except SnapshotError:
+        note("Hosted data temporarily unavailable","Private snapshot access or integrity needs checking. Showing published research results instead.", "caution")
+
 with st.spinner("Reading the verified research snapshot…",show_time=False):
     daily=get("city_daily.parquet")
     hourly=get("city_hourly.parquet")

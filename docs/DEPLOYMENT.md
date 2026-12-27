@@ -16,6 +16,19 @@ Visit http://127.0.0.1:8503. Stop with Ctrl+C or `docker compose down`. To deplo
 ### Streamlit Community Cloud: public results edition; full data access requires permission
 [Community Cloud deployment docs](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy). Connect GitHub, select the repository and main branch, entrypoint `app/main.py`, Python 3.13 (supported runtime), then deploy. `app/requirements.txt` contains runtime-only dependencies. Community Cloud runs on a separate Linux machine and cannot access your local ignored data. Provide a permitted, versioned data snapshot separately before expecting the full interactive demo: if source licenses permit distribution, explicitly approve the derived data storage approach (repository, authorized object store, or another host with mounted private data). Do not force-add data directories or publish raw measurements. The code-only app automatically renders a clearly labelled public research-results edition using the already committed aggregate reports and archived screenshots. The eight research areas remain accessible; city, indicator and model-evaluation selectors are live, but record-level, date-range, path and station/road geometry interactions require the full authorized snapshot. An explicit invalid URBANPULSE_DATA_DIR still shows setup instructions rather than masking a configuration mistake. The owner can preview the report-only edition locally with URBANPULSE_PUBLIC_RESULTS=1. No raw or processed record tables are added to the public repository.
 
+### Full hosted dashboard with private snapshot
+
+The original full-data application can use a private GitHub repository containing only a prepared snapshot archive named `snapshot.zip`. The data repository must remain private; do not upload raw source files, credentials or the Python environment. Use an authorized research snapshot and retain provider attribution and usage limitations. In Settings > Secrets on Streamlit Cloud, configure the four values below. Use a fine-grained GitHub token restricted to the private snapshot repository with Contents: Read-only. Never paste that token into Git, the README, logs or chat.
+
+```toml
+URBANPULSE_SNAPSHOT_REPO = "OWNER/PRIVATE_DATA_REPO"
+URBANPULSE_SNAPSHOT_REF = "main"
+URBANPULSE_SNAPSHOT_SHA256 = "SHA-256 of the prepared snapshot.zip"
+URBANPULSE_SNAPSHOT_TOKEN = "<read-only token entered directly in Streamlit Secrets>"
+```
+
+The dashboard downloads the archive server-side, verifies the expected hash, validates exactly the expected processed-file names and extracts to a temporary server-only directory. It does not serve the archive as a downloadable file. Neither training nor acquisition logic changes, and local files take precedence. A failed or unavailable private snapshot is explicitly reported; the already published aggregate mode remains available. Revoke or rotate the least-privilege token when required and update only Streamlit Secrets. The app visualizes observations for research, not official or regulatory use.
+
 ## Environment variables
 | Variable | Required? | Example and meaning |
 |---|---|---|
