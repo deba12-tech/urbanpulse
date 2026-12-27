@@ -1,4 +1,4 @@
-# UrbanPulse AI — Publication-readiness report
+# UrbanPulse — Publication-readiness report
 **Release review: 27 December 2026** · Original implementation commit **3833b20** · Independently reproduced release-candidate commit **5c548d9**; final code commit **6857971** was independently validated with the regenerated snapshot, frozen-reference audit and the full supported-runtime test suite.
 
 ## Decision
@@ -48,7 +48,7 @@ The selected hourly models achieve MAE 8.50–11.51 study-AQI points, but only t
 6. Project owner may choose a code license separately; no third-party license is assumed. Code/results/figures publication is distinct from redistribution of underlying data.
 
 ## Exact GitHub publication steps
-Create a new **empty** repository named `urbanpulse-ai` on GitHub (do not initialize it with a README, license, or .gitignore). Choose your intended visibility. Then run these PowerShell commands from the UrbanPulse project folder:
+Create a new **empty** repository named `urbanpulse` on GitHub (do not initialize it with a README, license, or .gitignore). Choose your intended visibility. Then run these PowerShell commands from the UrbanPulse project folder:
 
 ```powershell
 git status --short

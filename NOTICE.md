@@ -1,6 +1,6 @@
 # Data attribution and publication boundaries
 
-This repository documents the independent UrbanPulse AI research project. It includes code, original analysis, aggregate results, and screenshots of the research dashboard. It does not distribute the full raw or processed research files. No blanket license is asserted for third-party data.
+This repository documents the independent UrbanPulse research project. It includes code, original analysis, aggregate results, and screenshots of the research dashboard. It does not distribute the full raw or processed research files. No blanket license is asserted for third-party data.
 
 - West Bengal Pollution Control Board (WBPCB), [historical sensor portal](https://aqmsdata.wbpcb.gov.in/hourly). Provider disclaimer: research/broad air quality trends, not regulatory use. Specific redistribution terms were not established in the audit.
 - Central Pollution Control Board (CPCB), accessed through [OpenAQ's public archive](https://docs.openaq.org/aws/about). [OpenAQ terms](https://docs.openaq.org/about/terms) and [citation](https://docs.openaq.org/about/citation) require attention to original source licensing/attribution. Source measurements remain separate.

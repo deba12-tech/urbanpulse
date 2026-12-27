@@ -1,4 +1,4 @@
-/* UrbanPulse AI — field atlas visual system. No external fonts/assets. */
+/* UrbanPulse — field atlas visual system. No external fonts/assets. */
 :root{
   --up-paper:#f4f4ed; --up-panel:#fcfcf7; --up-rail:#e8ebe3;
   --up-ink:#202a24; --up-muted:#58645a; --up-rule:#d5d9d0;
@@ -21,7 +21,6 @@ html,body,[data-testid="stAppViewContainer"],[data-testid="stMain"]{
 .up-brand{display:flex;align-items:center;gap:10px;border-bottom:1px solid #bcc8b9;padding:2px 0 16px;margin:0 0 6px}
 .up-brand-mark{width:38px;height:38px;flex:0 0 38px}
 .up-brand-word{font-size:22px;line-height:1.02;font-weight:700;letter-spacing:-.045em;color:#214b39}
-.up-brand-word span{font-size:11px;letter-spacing:.08em;font-weight:700;margin-left:3px;color:#59695c}
 .up-brand-sub{font-size:9px;line-height:1.4;font-family:Consolas,"Courier New",monospace;letter-spacing:.13em;color:#556358;margin-top:5px;text-transform:uppercase}
 .up-rail-label{font-family:Consolas,"Courier New",monospace;text-transform:uppercase;letter-spacing:.15em;font-weight:700;font-size:10px;color:#5b695c;padding:5px 0 0}
 [data-testid="stSidebar"] [role="radiogroup"]{counter-reset:upnav;gap:2px;align-items:stretch!important}

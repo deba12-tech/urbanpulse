@@ -1,4 +1,4 @@
-# Model card — UrbanPulse AI AQI study forecasts
+# Model card — UrbanPulse AQI study forecasts
 
 ## Intended use
 Educational forecasting benchmark for three selected urban monitoring networks in West Bengal. Not official CPCB AQI, medical/health advice, emergency warnings, or decisions about public exposure.

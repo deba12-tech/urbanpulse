@@ -1,4 +1,4 @@
-"""UrbanPulse AI research dashboard — presentation only; pipeline remains unchanged."""
+"""UrbanPulse research dashboard — presentation only; pipeline remains unchanged."""
 from pathlib import Path
 import json,os,sys
 ROOT=Path(__file__).resolve().parents[1]
@@ -15,7 +15,7 @@ from app.design import (
     COLORS,PALETTE,LABELS,FOREST,TERRACOTTA,SLATE,OCHRE,INK,MUTED,GRID,PAPER
 )
 OUT=Path(os.environ.get("URBANPULSE_DATA_DIR",str(DEFAULT_OUT))).expanduser().resolve()
-st.set_page_config(page_title="UrbanPulse AI | Environmental Field Atlas",page_icon=str(ROOT/"app/assets/urbanpulse.svg"),layout="wide")
+st.set_page_config(page_title="UrbanPulse | Environmental Field Atlas",page_icon=str(ROOT/"app/assets/urbanpulse.svg"),layout="wide")
 init_style()
 
 @st.cache_data(show_spinner=False)
@@ -52,7 +52,7 @@ with st.spinner("Reading the verified research snapshot…",show_time=False):
     station=get("station_hourly.parquet")
     summary=jget("summary.json")
 if daily.empty or hourly.empty or station.empty:
-    heading("SETUP","UrbanPulse AI","Run the data collection and preparation pipeline first. No placeholder data is shown.")
+    heading("SETUP","UrbanPulse","Run the data collection and preparation pipeline first. No placeholder data is shown.")
     note("Verified snapshot required","The dashboard reads existing city_daily, city_hourly and station_hourly datasets. Restore or prepare the authorized data snapshot before exploring.","caution")
     st.code("python -m src.data.collect\npython -m src.data.prepare\nstreamlit run app/main.py")
     st.stop()

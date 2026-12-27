@@ -1,5 +1,5 @@
-<h1 align="center">UrbanPulse AI</h1>
-<p align="center"><strong>Urban Intelligence &amp; Prediction Platform</strong><br>Siliguri · Malda · Kolkata | West Bengal, India</p>
+<h1 align="center">UrbanPulse</h1>
+<p align="center"><strong>Urban Intelligence &amp; Forecasting Platform</strong><br>Siliguri · Malda · Kolkata | West Bengal, India</p>
 <p align="center">A reproducible environmental data science study from real monitoring records to independently evaluated forecasts and an interactive research dashboard.</p>
 
 ![Actual UrbanPulse Field Atlas dashboard with geographic monitoring context and historical study data](docs/assets/dashboard_overview.png)
@@ -12,7 +12,7 @@
 
 ## Project overview & problem statement
 
-Environmental data arrives from fragmented sources with different instruments, spatial resolutions, timestamps and missingness. UrbanPulse AI investigates whether a reproducible workflow can combine compatible observations, quantify coverage, compare environmental patterns within a region, and make useful short-horizon predictions without hiding forecast failure or fabricating missing information.
+Environmental data arrives from fragmented sources with different instruments, spatial resolutions, timestamps and missingness. UrbanPulse investigates whether a reproducible workflow can combine compatible observations, quantify coverage, compare environmental patterns within a region, and make useful short-horizon predictions without hiding forecast failure or fabricating missing information.
 
 ### Why these cities?
 
@@ -153,7 +153,7 @@ flowchart LR
 **Stack:** Python · Pandas · NumPy · SciPy · Matplotlib · Seaborn · Scikit-learn · XGBoost · Statsmodels · Prophet · GeoPandas · Shapely · Plotly · Streamlit · PyArrow · pytest.
 
 ```text
-UrbanPulse-AI/
+UrbanPulse/
 ├── app/                      # Streamlit, lean serving dependencies
 ├── src/
 │   ├── data/                 # acquisition, validation, integrity audit

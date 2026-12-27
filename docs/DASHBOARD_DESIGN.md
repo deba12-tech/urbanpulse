@@ -1,4 +1,4 @@
-# UrbanPulse AI — Environmental Field Atlas
+# UrbanPulse — Environmental Field Atlas
 
 A design-led presentation refresh of the existing research application, with its eight sections, source snapshot, models, calculations and conclusions preserved.
 

@@ -23,13 +23,13 @@ def init_style():
 def fmt(v,d=0):return "—" if pd.isna(v) else f"{v:,.{d}f}"
 def brand():
     svg=(HERE/"assets"/"urbanpulse.svg").read_text(encoding="utf-8").replace("<svg ","<svg class=\"up-brand-mark\" ",1)
-    st.sidebar.markdown('<div class="up-brand">'+svg+'<div><div class="up-brand-word">UrbanPulse<span>AI</span></div><div class="up-brand-sub">Environmental field atlas</div></div></div><div class="up-rail-label">Workspace / 08 views</div>',unsafe_allow_html=True)
+    st.sidebar.markdown('<div class="up-brand">'+svg+'<div><div class="up-brand-word">UrbanPulse</div><div class="up-brand-sub">Environmental field atlas</div></div></div><div class="up-rail-label">Workspace / 08 views</div>',unsafe_allow_html=True)
 def sidebar_label(text):st.sidebar.markdown(f'<div class="up-rail-label">{escape(text)}</div>',unsafe_allow_html=True)
 def sidebar_scope(lo,hi):
     st.sidebar.markdown(f'<div class="up-scope"><strong>Archived study · IST</strong>{lo:%d %b %Y} — {hi:%d %b %Y}<br>Research observations, not official city AQI.</div>',unsafe_allow_html=True)
 def heading(index,title,desc,city=None,start=None,end=None):
     scope=f"{city} / {start:%d %b %Y} – {end:%d %b %Y}" if city is not None and start is not None and end is not None else "West Bengal / research workspace"
-    st.markdown(f'<div class="up-context"><span>UrbanPulse AI / {escape(index)}</span><span class="up-date">{escape(scope)}</span></div><h1 class="up-h1">{escape(title)}</h1><p class="up-subtitle">{escape(desc)}</p>',unsafe_allow_html=True)
+    st.markdown(f'<div class="up-context"><span>UrbanPulse / {escape(index)}</span><span class="up-date">{escape(scope)}</span></div><h1 class="up-h1">{escape(title)}</h1><p class="up-subtitle">{escape(desc)}</p>',unsafe_allow_html=True)
 def evidence(tag,*parts):
     body='<span class="up-divider">/</span>'.join(f'<span>{escape(str(v))}</span>' for v in parts)
     st.markdown(f'<div class="up-evidence"><span class="up-tag">{escape(tag)}</span>{body}</div>',unsafe_allow_html=True)
@@ -187,4 +187,4 @@ def station_inventory(s):
         lines.append(f'<div style="border-top:1px solid #d0d9cc;padding:9px 0;display:flex;justify-content:space-between;gap:9px;align-items:baseline"><div style="min-width:0;font-size:13px;font-weight:600;color:#2e4938;line-height:1.3">{escape(str(r.station))}<div style="font-size:11.5px;font-weight:400;color:#526257;margin-top:4px">{fmt(r.valid_aqi)} valid AQI hours</div></div><span style="font-size:19px;font-weight:650;color:#275c45;font-variant-numeric:tabular-nums">{fmt(r.aqi,1)}</span></div>')
     st.markdown('<div aria-label="Observed station medians">'+''.join(lines)+'</div>',unsafe_allow_html=True)
 def footer():
-    st.markdown('<div class="up-footer">UrbanPulse AI / Environmental intelligence &nbsp;·&nbsp; Reproducible archived research &nbsp;·&nbsp; Not an official pollution or traffic advisory</div>',unsafe_allow_html=True)
+    st.markdown('<div class="up-footer">UrbanPulse / Environmental intelligence &nbsp;·&nbsp; Reproducible archived research &nbsp;·&nbsp; Not an official pollution or traffic advisory</div>',unsafe_allow_html=True)
