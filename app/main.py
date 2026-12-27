@@ -1,9 +1,10 @@
 from pathlib import Path
-import json,sys
+import json,sys,os
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT))
 import numpy as np,pandas as pd,plotly.express as px,plotly.graph_objects as go,streamlit as st
 from src.data.collect import CENTERS
-from src.data.prepare import OUT
+from src.data.prepare import OUT as DEFAULT_OUT
+OUT=Path(os.environ.get("URBANPULSE_DATA_DIR",str(DEFAULT_OUT))).expanduser().resolve()
 st.set_page_config(page_title="UrbanPulse AI | Environmental Intelligence",page_icon="◉",layout="wide")
 COLORS={"Siliguri":"#168d80","Malda":"#d97843","Kolkata":"#496bd1"}
 st.markdown("""<style>
@@ -63,9 +64,14 @@ def mapview(s,city,roads=False,all_roads=False):
                     xs.append(None);ys.append(None)
             f.add_trace(go.Scattermap(lat=ys,lon=xs,mode="lines",line=dict(width=1.5,color="#607f8c"),name="Mapped roads",hoverinfo="skip"))
     if not s.empty:
-        text=s.station.astype(str)+"<br>Median AQI: "+s.aqi.map(lambda x:fmt(x,1))+"<br>Valid hours: "+s.valid_aqi.astype(str)
-        f.add_trace(go.Scattermap(lat=s.latitude,lon=s.longitude,mode="markers",marker=dict(size=18,color=s.aqi.fillna(0),colorscale="RdYlGn_r",cmin=0,cmax=300,showscale=True,colorbar=dict(title="AQI")),text=text,hovertemplate="%{text}<extra></extra>",name="Station observations"))
-    f.update_layout(map=dict(style="carto-positron",center=dict(lat=lat,lon=lon),zoom=11),height=475,margin=dict(l=0,r=0,t=0,b=0))
+        valid=s[s.aqi.notna()]
+        if not valid.empty:
+            text=valid.station.astype(str)+"<br>Median AQI: "+valid.aqi.map(lambda x:fmt(x,1))+"<br>Valid hours: "+valid.valid_aqi.astype(str)
+            f.add_trace(go.Scattermap(lat=valid.latitude,lon=valid.longitude,mode="markers",marker=dict(size=18,color=valid.aqi,colorscale="RdYlGn_r",cmin=0,cmax=500,showscale=True,colorbar=dict(title="Median AQI",len=.8,y=.48)),text=text,hovertemplate="%{text}<extra></extra>",name="Station observations"))
+        missing=s[s.aqi.isna()]
+        if not missing.empty:
+            f.add_trace(go.Scattermap(lat=missing.latitude,lon=missing.longitude,mode="markers",marker=dict(size=15,color="#9caaa9"),text=missing.station.astype(str)+"<br>No valid AQI in selected dates",hovertemplate="%{text}<extra></extra>",name="No observed AQI"))
+    f.update_layout(map=dict(style="carto-positron",center=dict(lat=lat,lon=lon),zoom=11),height=475,margin=dict(l=0,r=65,t=30,b=0),legend=dict(orientation="h",x=.01,y=1.02,yanchor="bottom"))
     st.plotly_chart(f,width="stretch",theme=None,config={"displaylogo":False})
     st.caption("© OpenStreetMap contributors / CARTO. Points represent station observations, not a continuous pollution surface.")
 daily=get("city_daily.parquet");hourly=get("city_hourly.parquet");station=get("station_hourly.parquet");summary=jget("summary.json")

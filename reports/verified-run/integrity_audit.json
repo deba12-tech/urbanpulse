@@ -1,0 +1,19 @@
+{
+  "source_files_sha256_verified": 126,
+  "raw_wbpcb_rows": 278453,
+  "clean_station_hourly": 278419,
+  "duplicate_rows_removed": 34,
+  "reference_measurement_rows": 58500,
+  "city_hourly_rows": 104624,
+  "city_daily_rows": 4365,
+  "observed_backtest_pairs_verified": 9936,
+  "metric_rows_recomputed": 60,
+  "max_absolute_metric_difference": {
+    "mae": 3.552713678800501e-15,
+    "rmse": 7.105427357601002e-15,
+    "r2": 8.673617379884035e-17
+  },
+  "chronological_city_horizon_runs": 6,
+  "forecast_steps": 93,
+  "status": "passed"
+}

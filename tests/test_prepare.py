@@ -18,3 +18,10 @@ def test_18_hour_threshold():
 def test_direction():
     assert parse_direction("(due) W")==270
     assert np.isnan(parse_direction("unknown"))
+
+def test_wind_direction_only_with_observed_positive_speed():
+    t=pd.Timestamp("2025-01-01")
+    x=pd.DataFrame({"city":["Malda","Malda"],"timestamp":[t,t],"station_id":[1,2],"aqi":[50,60],"wind_direction":[90,0],"wind_speed":[2,np.nan]})
+    for c in ("pm25","pm10","no2_source","so2_source","temperature","humidity"):x[c]=np.nan
+    h,_=aggregates(x)
+    assert np.isclose(h.wind_direction.iloc[0],90)

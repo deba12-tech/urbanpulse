@@ -14,3 +14,5 @@ Seasonal summary uses calendar seasons in West Bengal. Spearman association and 
 
 ## Geospatial/traffic
 Use verified point coordinates and actual OSM mapped roads clipped to consistent latitude/longitude study windows; length/density estimated in UTM zone 45N. Road density is infrastructure, not traffic flow, congestion, emissions or vehicle speed. Traffic data unavailable is explicitly marked.
+
+Release audit clarification (non-ML display/aggregation correction): station wind-direction values are still preserved as recorded. City circular wind direction is aggregated only from stations reporting positive wind speed for that hour. This avoids using possible default direction placeholders when speed is missing or calm. AQI, forecast inputs, model parameters, target splits and evaluation are unchanged. Stations without valid AQI in a selected period are mapped separately in neutral gray rather than colored as AQI zero.

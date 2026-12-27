@@ -1,11 +1,44 @@
+# Python environments and bytecode
 .venv/
+.venv-*/
+venv/
+env/
 __pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+# Tool caches and local/editor metadata
 .pytest_cache/
-*.pyc
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Research data: retained locally, not redistributed through Git
 data/raw/
 data/processed/
 data/models/
+data/deployment/
 reports/generated/
+# Logs, runtime state, generated local assets
 *.log
-.streamlit/secrets.toml
+logs/
+tmp/
+*.tmp
+*.pid
+# Secrets and credentials: never commit
 .env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+*.pem
+*.key
+*.pfx
+*.p12
+credentials.json
+secrets.json

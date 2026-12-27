@@ -2,7 +2,7 @@
 from __future__ import annotations
 import os
 os.environ.setdefault("OMP_NUM_THREADS","2")
-import warnings,json,math
+import warnings,json,math,argparse
 import numpy as np,pandas as pd
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import make_pipeline
@@ -145,6 +145,7 @@ def train_city(y,city,gran):
     print("BEST",city,gran,best,flush=True)
     return val_rows+test_rows,val_scores+test_scores,result,meta
 def main():
+    ap=argparse.ArgumentParser();ap.add_argument("--strict",action="store_true",help="Fail if one of the six expected city/horizon runs is missing");args=ap.parse_args()
     obs=[];scores=[];future=[];meta=[]
     for gran,filename,col in [("hourly","city_hourly.parquet","timestamp"),("daily","city_daily.parquet","date")]:
         frame=pd.read_parquet(OUT/filename)
@@ -161,4 +162,5 @@ def main():
             if future:pd.DataFrame(future).to_parquet(OUT/"forecasts.parquet",index=False)
             (OUT/"forecast_metadata.json").write_text(json.dumps(meta,indent=2),encoding="utf-8")
     print("TRAINING COMPLETE",len(meta),"city/granularity runs",flush=True)
+    if args.strict and len(meta)!=6:raise SystemExit("Incomplete forecast runs: expected all six city/horizon pairs")
 if __name__=="__main__":main()

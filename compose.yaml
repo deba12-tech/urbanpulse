@@ -1,0 +1,12 @@
+services:
+  urbanpulse:
+    build: .
+    environment:
+      URBANPULSE_DATA_DIR: /data/processed
+    ports:
+      - "127.0.0.1:8503:8501"
+    volumes:
+      - ./data/processed:/data/processed:ro
+    restart: "no"
+    security_opt:
+      - no-new-privileges:true

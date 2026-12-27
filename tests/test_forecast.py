@@ -16,3 +16,12 @@ def test_naive_forecast_never_peeks():
     y=pd.Series(np.arange(100,dtype=float),index=pd.date_range("2024-01-01",periods=100,freq="D"))
     p=predict_batch("Persistence",None,y,[60],CONFIG["daily"])
     assert p.shape==(1,7) and np.all(p==60)
+
+def test_recursive_prediction_ignores_future_actuals():
+    class LagModel:
+        def predict(self,features):return features[:,0]+1
+    y=pd.Series(np.arange(100,dtype=float),index=pd.date_range("2024-01-01",periods=100,freq="D"))
+    altered=y.copy();altered.iloc[61:]=450
+    a=predict_batch("model",LagModel(),y,[60],CONFIG["daily"])
+    b=predict_batch("model",LagModel(),altered,[60],CONFIG["daily"])
+    np.testing.assert_array_equal(a,b)

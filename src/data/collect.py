@@ -33,7 +33,15 @@ def save(path,content,source,meta=None):
     path.write_bytes(content)
     rec={"path":str(path.relative_to(ROOT)),"source":source,"retrieved_utc":now(),"sha256":hashlib.sha256(content).hexdigest(),"bytes":len(content),**(meta or {})}
     path.with_suffix(path.suffix+".meta.json").write_text(json.dumps(rec,indent=2),encoding="utf-8")
-def cached(path):return path.exists() and path.with_suffix(path.suffix+".meta.json").exists()
+def cached(path):
+    sidecar=path.with_suffix(path.suffix+".meta.json")
+    if not path.exists() and not sidecar.exists():return False
+    if not path.exists() or not sidecar.exists():
+        raise RuntimeError(f"Incomplete cached source: {path.name}; preserve and inspect the local file before refetching")
+    meta=json.loads(sidecar.read_text(encoding="utf-8"))
+    if path.stat().st_size!=meta["bytes"] or hashlib.sha256(path.read_bytes()).hexdigest()!=meta["sha256"]:
+        raise RuntimeError(f"Cached source checksum mismatch: {path.name}; original preserved")
+    return True
 def fetch_stations(start,end,primary=False):
     device_path=RAW/"wbpcb"/"stations.json"
     r=get("POST",WB+"/v1.0/sens/get_device_list",headers=HEADERS)
@@ -144,4 +152,12 @@ def main():
     if "openaq" in args.sources:report["openaq"]=openaq()
     if "osm" in args.sources:report["osm"]=roads()
     print(json.dumps(report,indent=2),flush=True)
+    # Partial data is kept, but automation must be able to detect incomplete acquisition.
+    expected_wb=sum(1 if args.primary_only else len(ids) for ids in STATIONS.values())
+    incomplete=[]
+    if "wbpcb" in report and len(report["wbpcb"])!=expected_wb:incomplete.append("wbpcb")
+    if "imd" in report and len(report["imd"])!=max(0,min(int(args.end[:4]),2025)-int(args.start[:4])+1):incomplete.append("imd")
+    if "openaq" in report and len(report["openaq"])!=sum(map(len,OPENAQ.values())):incomplete.append("openaq")
+    if "osm" in report and len(report["osm"])!=len(CENTERS):incomplete.append("osm")
+    if incomplete:raise SystemExit("Acquisition incomplete: "+", ".join(incomplete)+". Successfully acquired sources remain saved.")
 if __name__=="__main__":main()

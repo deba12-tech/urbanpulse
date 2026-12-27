@@ -75,7 +75,7 @@ def aggregates(df):
     counts=grouped.aqi.count().rename("stations_reporting").reset_index()
     hourly=hourly.merge(counts,on=["city","timestamp"])
     # Wind direction is a circular variable; average sin/cos rather than degrees.
-    radians=np.deg2rad(df.wind_direction)
+    radians=np.deg2rad(df.wind_direction.where(df.wind_speed.gt(0)))
     circular=df.assign(wind_sin=np.sin(radians),wind_cos=np.cos(radians)).groupby(["city","timestamp"])[["wind_sin","wind_cos"]].mean()
     circular["wind_direction"]=(np.rad2deg(np.arctan2(circular.wind_sin,circular.wind_cos))+360)%360
     hourly=hourly.merge(circular[["wind_direction"]].reset_index(),on=["city","timestamp"])
